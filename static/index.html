@@ -153,9 +153,11 @@
                             <div class="form-row" style="flex:2;">
                                 <label>封面图（自动裁剪预览，适配公众号 2.35:1）</label>
                                 <div class="cover-box">
-                                    <el-upload :action="'/api/material/cover'" :on-success="handleCoverUpload"
+                                    <el-upload :action="'/api/material/cover'" name="file"
+                                               :on-success="handleCoverUpload" :on-error="handleCoverUploadError"
+                                               :before-upload="beforeCoverUpload"
                                                :show-file-list="false" accept="image/*">
-                                        <el-button size="small">上传封面图</el-button>
+                                        <el-button size="small" :loading="coverUploading">上传封面图</el-button>
                                     </el-upload>
                                     <div class="cover-preview-wrap" @click="openCropDialog" style="cursor:pointer;"
                                          :title="form.cover_url ? '点击调整裁剪位置' : '上传后可调整裁剪位置'">
@@ -664,6 +666,8 @@ createApp({
         });
         const editMode = ref('rich');
         const markdownText = ref('');
+        // 正文来源：'editor' 表示富文本编辑器（会保留基础格式），'styled' 表示已套用主题/排版的完整内联样式 HTML
+        const contentStyled = ref(false);
 
         const showVersionDialog = ref(false);
         const versionList = ref([]);
@@ -855,7 +859,7 @@ createApp({
         }
 
         async function getPayload() {
-            let content = editor ? editor.getHtml() : form.content;
+            let content;
             if (editMode.value === 'markdown' && markdownText.value.trim()) {
                 try {
                     const res = await api('/api/format/markdown', {
@@ -864,7 +868,12 @@ createApp({
                     });
                     content = res.html;
                     form.content = content;
-                } catch (e) { /* 保留上次有效内容 */ }
+                } catch (e) { content = form.content; }
+            } else if (contentStyled.value) {
+                // 已套用主题/排版：以 form.content 的内联样式 HTML 为准，避免 wangEditor 剥离样式
+                content = form.content;
+            } else {
+                content = editor ? editor.getHtml() : form.content;
             }
             return {
                 title: form.title.trim(),
@@ -908,10 +917,40 @@ createApp({
             }, 30000);
         }
 
+        const coverUploading = ref(false);
+
+        function beforeCoverUpload(file) {
+            if (!file.type || !file.type.startsWith('image/')) {
+                notify('请选择图片文件', false);
+                return false;
+            }
+            if (file.size > 10 * 1024 * 1024) {
+                notify('图片不能超过 10MB', false);
+                return false;
+            }
+            coverUploading.value = true;
+            return true;
+        }
+
         function handleCoverUpload(res) {
+            coverUploading.value = false;
+            if (!res || !res.media_id) {
+                notify('封面上传失败：未返回 media_id', false);
+                return;
+            }
             form.cover_media_id = res.media_id;
-            form.cover_url = res.url;
+            form.cover_url = res.url || '';
             notify('封面上传成功');
+        }
+
+        function handleCoverUploadError(err) {
+            coverUploading.value = false;
+            let detail = '上传失败';
+            if (err && err.message) detail = err.message;
+            else if (err && err.response && err.response.detail) detail = err.response.detail;
+            // 后端错误消息含异常类型前缀，展示时清理
+            detail = String(detail).replace(/^(RuntimeError|WeChatClientException|WeChatException|Exception):\s*/, '');
+            notify('封面上传失败：' + detail, false);
         }
 
         function openCropDialog() {
@@ -965,9 +1004,26 @@ createApp({
         }
 
         // 一键复制公众号排版（含内联样式，粘贴样式零失真）
+        function htmlToText(html) {
+            // HTML → 纯文本（用于把已有草稿载入 Markdown 编辑框）
+            let s = (html || '')
+                .replace(/<br\s*\/?>/gi, '\n')
+                .replace(/<\/(p|div|h[1-6]|li|blockquote|section|tr)>/gi, '\n')
+                .replace(/<[^>]+>/g, '')
+                .replace(/&nbsp;/gi, ' ')
+                .replace(/&amp;/gi, '&')
+                .replace(/&lt;/gi, '<')
+                .replace(/&gt;/gi, '>')
+                .replace(/&quot;/gi, '"')
+                .replace(/&#39;/gi, "'");
+            return s.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+        }
+
         function onEditModeChange(mode) {
-            if (mode === 'markdown' && markdownText.value === '' && form.content && !editor) {
-                markdownText.value = form.content;
+            if (mode === 'markdown' && !markdownText.value.trim() && form.content) {
+                // 打开草稿后切到 Markdown：把正文（HTML）转为纯文本载入，便于继续编辑
+                markdownText.value = htmlToText(form.content);
+                renderMarkdownPreview();
             }
         }
 
@@ -980,6 +1036,7 @@ createApp({
                 });
                 form.content = res.html;
                 markdownPreview.value = res.html;
+                contentStyled.value = true;
                 notify('Markdown 已转换为公众号排版，可直接保存、复制或导出（保留完整内联样式）');
             } catch (e) { notify('转换失败：' + e.message, false); }
         }
@@ -993,7 +1050,10 @@ createApp({
                     body: JSON.stringify({ content: source, theme: themeKey.value })
                 });
                 form.content = res.html;
-                if (editor) editor.setHtml(res.html);
+                contentStyled.value = true;
+                editMode.value = 'markdown';
+                markdownText.value = htmlToText(res.html);
+                renderMarkdownPreview();
                 notify('已应用「' + (themes.value.find(t => t.key === themeKey.value)?.name || themeKey.value) + '」排版主题');
             } catch (e) { notify('应用主题失败：' + e.message, false); }
         }
@@ -1007,7 +1067,10 @@ createApp({
                     body: JSON.stringify({ content: source, theme: themeKey.value })
                 });
                 form.content = res.html;
-                if (editor) editor.setHtml(res.html);
+                contentStyled.value = true;
+                editMode.value = 'markdown';
+                markdownText.value = htmlToText(res.html);
+                renderMarkdownPreview();
                 notify('已一键优化排版：段落、图片居中、两端对齐与字号色值已统一');
             } catch (e) { notify('排版优化失败：' + e.message, false); }
         }
@@ -1109,10 +1172,20 @@ createApp({
                 const a = await api('/api/article/' + id);
                 Object.assign(form, a);
                 currentMenu.value = 'edit';
-                editMode.value = 'rich';
                 markdownText.value = '';
-                await nextTick();
-                if (editor) editor.setHtml(a.content || '');
+                const hasInlineStyle = /\sstyle\s*=\s*["']/.test(a.content || '');
+                if (hasInlineStyle) {
+                    // 带内联样式的排版内容：不经过 wangEditor（会剥离样式），直接用预览展示
+                    contentStyled.value = true;
+                    editMode.value = 'markdown';
+                    markdownText.value = htmlToText(a.content || '');
+                    renderMarkdownPreview();
+                } else {
+                    contentStyled.value = false;
+                    editMode.value = 'rich';
+                    await nextTick();
+                    if (editor) editor.setHtml(a.content || '');
+                }
             } catch (e) { notify('加载图文失败：' + e.message, false); }
         }
 
@@ -1120,6 +1193,7 @@ createApp({
             Object.assign(form, { id: null, title: '', author: '', digest: '', content: '',
                 cover_media_id: '', cover_url: '', wx_media_id: '', status: 0 });
             markdownText.value = '';
+            contentStyled.value = false;
             autoSaveTip.value = '';
             currentMenu.value = 'edit';
             await nextTick();
@@ -1236,8 +1310,15 @@ createApp({
                 const data = await api('/api/article/versions/' + versionDetail.value.id + '/restore', { method: 'POST' });
                 Object.assign(form, data);
                 markdownText.value = '';
-                editMode.value = 'rich';
-                if (editor) editor.setHtml(data.content || '');
+                const styled = /\sstyle\s*=\s*["']/.test(data.content || '');
+                contentStyled.value = styled;
+                editMode.value = styled ? 'markdown' : 'rich';
+                if (styled) {
+                    markdownText.value = htmlToText(data.content || '');
+                    renderMarkdownPreview();
+                } else if (editor) {
+                    editor.setHtml(data.content || '');
+                }
                 showVersionDialog.value = false;
                 notify(data.msg);
             } catch (e) { notify('回退失败：' + e.message, false); }
@@ -1379,7 +1460,7 @@ createApp({
                 const data = await api('/api/format/themes/' + encodeURIComponent(key));
                 Object.assign(tplForm, {
                     key: data.key, name: data.name, desc: data.desc || '',
-                    accent: data.accent || '#333333', base: 'simple',
+                    accent: data.accent || '#333333', base: data.base || 'simple',
                     builtin: !!data.builtin, styles: { ...(data.styles || {}) }
                 });
             } catch (e) { notify('加载模板失败：' + e.message, false); }
@@ -1578,7 +1659,7 @@ createApp({
             currentMenu, menuTitle, saving, autoSaveTip, showScheduleDialog, showCropDialog,
             scheduleTime, cropPosition, articleList, publishList, materialList, recordStatus,
             statsBegin, statsEnd, statsResult, cfg, cfgStatus, msg, form, previewContent,
-            themes, themeKey, editMode, markdownText,
+            themes, themeKey, editMode, markdownText, contentStyled,
             showTemplateDialog, showTemplateGuide, builtinThemes, tplFields, tplForm, tplJsonText, tplSampleHtml, tplPreviewStyle,
             openTemplateDialog, openTemplateGuide, newTemplate, selectTemplate, saveTemplate, deleteTemplate, useSelectedTemplate,
             importTemplatesJson, copyTemplateSchema, exportTemplatesJson,
@@ -1589,8 +1670,8 @@ createApp({
             platformArticleId, platformKey, webhookUrl, platformList, platformRecords, platformContent,
             aiReadCurrent, useAiTitle, aiTitles, aiPolish, aiSummary, aiProofread,
             loadPlatforms, loadPlatformRecords, doAdaptPlatform, doSyncPlatform,
-            saveArticle, handleCoverUpload, openCropDialog, syncArticle, publishNow,
-            confirmSchedule, copyContent, applyTheme, optimizeFormat, convertMarkdown, exportHtml, onEditModeChange,
+            saveArticle, handleCoverUpload, handleCoverUploadError, beforeCoverUpload, coverUploading, openCropDialog, syncArticle, publishNow,
+            confirmSchedule, copyContent, applyTheme, optimizeFormat, convertMarkdown, exportHtml, onEditModeChange, htmlToText,
             openVersionDialog, selectVersion, restoreSelectedVersion,
             newBundle, loadBundles, loadBundle, addBundleItem, moveBundleItem,
             dragBundleItem, dropBundleItem, saveBundle, syncBundle, publishBundle, onBundleCoverChange,

@@ -138,6 +138,11 @@ def _dt_str(dt: datetime | None) -> str:
     return dt.strftime("%Y-%m-%d %H:%M:%S") if dt else ""
 
 
+def _clean_error(text: str) -> str:
+    """去掉错误消息中的异常类型前缀，让用户提示更友好。"""
+    return re.sub(r"^(RuntimeError|WeChatClientException|WeChatException|Exception|ValueError|KeyError):\s*", "", text or "")
+
+
 def _article_dict(a: Article, include_content: bool = False) -> dict:
     data = {
         "id": a.id,
@@ -370,7 +375,7 @@ def _template_dict(t: Template, include_styles: bool = False) -> dict:
     import json
     data = {
         "key": t.key, "name": t.name, "desc": t.desc,
-        "accent": t.accent, "builtin": False,
+        "accent": t.accent, "base": t.base or "simple", "builtin": False,
         "create_time": _dt_str(t.create_time), "update_time": _dt_str(t.update_time),
     }
     if include_styles:
@@ -438,6 +443,7 @@ async def create_template(payload: TemplateIn, db: Session = Depends(get_db)):
     t = Template(
         key=payload.key, name=payload.name.strip(), desc=payload.desc.strip(),
         accent=payload.accent.strip() or styles.get("accent", "#333333"),
+        base=payload.base if payload.base in THEMES else "simple",
         styles_json=json.dumps(styles, ensure_ascii=False),
     )
     db.add(t)
@@ -465,6 +471,7 @@ async def update_template(key: str, payload: TemplateIn, db: Session = Depends(g
     t.name = payload.name.strip()
     t.desc = payload.desc.strip()
     t.accent = payload.accent.strip() or styles.get("accent", "#333333")
+    t.base = payload.base if payload.base in THEMES else "simple"
     t.styles_json = json.dumps(styles, ensure_ascii=False)
     db.commit()
     db.refresh(t)
@@ -528,6 +535,7 @@ async def import_templates(payload: dict | list = Body(...), db: Session = Depen
         t.name = data.name.strip()
         t.desc = data.desc.strip()
         t.accent = data.accent.strip() or styles.get("accent", "#333333")
+        t.base = data.base if data.base in THEMES else "simple"
         t.styles_json = json.dumps(styles, ensure_ascii=False)
     db.commit()
     return {"created": created, "updated": updated, "msg": f"导入完成：新建 {len(created)} 个，更新 {len(updated)} 个"}
@@ -711,7 +719,7 @@ async def upload_image(
         media_id = result["media_id"]
         url = result.get("url", "")
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"上传失败：{wx_error_text(exc)}")
+        raise HTTPException(status_code=500, detail=f"上传失败：{_clean_error(wx_error_text(exc))}")
 
     # 本地记录素材
     mat = db.query(Material).filter(Material.media_id == media_id).first()
@@ -753,7 +761,7 @@ async def upload_cover(file: UploadFile = File(...), db: Session = Depends(get_d
         client = get_wx_client(db)
         result = client.material.add("image", io.BytesIO(data))
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"封面上传失败：{wx_error_text(exc)}")
+        raise HTTPException(status_code=500, detail=f"封面上传失败：{_clean_error(wx_error_text(exc))}")
     media_id, url = result["media_id"], result.get("url", "")
     mat = db.query(Material).filter(Material.media_id == media_id).first()
     if mat is None:

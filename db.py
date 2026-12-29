@@ -121,6 +121,7 @@ class Template(Base):
     name = Column(String(128), nullable=False)
     desc = Column(Text, default="")
     accent = Column(String(64), default="#333333")
+    base = Column(String(32), default="simple")  # 继承的基础主题
     styles_json = Column(Text, default="{}")
     create_time = Column(DateTime, default=datetime.now)
     update_time = Column(DateTime, default=datetime.now, onupdate=datetime.now)
@@ -151,6 +152,11 @@ def _migrate_columns() -> None:
         for col in ("read_count", "like_count", "share_count", "fav_count"):
             if col not in cols:
                 conn.execute(text(f"ALTER TABLE publish_task ADD COLUMN {col} INTEGER DEFAULT 0"))
+    with engine.begin() as conn:
+        if "template" in inspect(conn).get_table_names():
+            tcols = {c["name"] for c in inspect(conn).get_columns("template")}
+            if "base" not in tcols:
+                conn.execute(text("ALTER TABLE template ADD COLUMN base VARCHAR(32) DEFAULT 'simple'"))
 
 
 _migrate_columns()
