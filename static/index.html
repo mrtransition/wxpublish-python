@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>个人精品版 · 微信公众号发布工具</title>
+    <link rel="icon" href="data:,">
     <link rel="stylesheet" href="https://unpkg.com/element-plus@2.9.1/dist/index.css">
     <link rel="stylesheet" href="https://unpkg.com/@wangeditor/editor@5.1.23/dist/css/style.css">
     <style>
@@ -41,6 +42,33 @@
         .phone-content ul, .phone-content ol { padding-left: 1.5em; margin-bottom: 1.5em; }
         .phone-content li { margin-bottom: .4em; }
         .phone-content hr { border: none; border-top: 1px solid #eee; margin: 1.5em 0; }
+        /* 主题预览样式（与后端 formatter.py 保持一致） */
+        .theme-simple { font-size:15px;line-height:1.75;color:#3f3f3f;text-align:justify;letter-spacing:.5px; }
+        .theme-simple h1,.theme-simple h2 { font-size:18px;font-weight:bold;color:#191919;margin:1.8em 0 .8em;padding-left:10px;border-left:3px solid #333; }
+        .theme-simple h3 { font-size:16px;font-weight:bold;color:#333;margin:1.5em 0 .6em; }
+        .theme-simple blockquote { border-left:4px solid #999;background:#fafafa;color:#666;padding:10px 14px;margin:1.2em 0; }
+        .theme-tech { font-size:15px;line-height:1.8;color:#333b45;text-align:justify;letter-spacing:.3px; }
+        .theme-tech h1,.theme-tech h2 { font-size:18px;font-weight:bold;color:#1677ff;margin:1.8em 0 .8em;padding-bottom:6px;border-bottom:2px solid #1677ff; }
+        .theme-tech h3 { font-size:16px;font-weight:bold;color:#1f2937;margin:1.5em 0 .6em; }
+        .theme-tech blockquote { border-left:4px solid #1677ff;background:#f0f7ff;color:#4b5563;padding:12px 14px;margin:1.2em 0; }
+        .theme-tech hr { border-top:1px dashed #91caff; }
+        .theme-literary { font-size:15px;line-height:2;color:#4a423c;text-align:justify;letter-spacing:1px; }
+        .theme-literary h1,.theme-literary h2 { font-size:18px;font-weight:bold;color:#8c6d52;margin:2em 0 .9em;text-align:center;letter-spacing:2px; }
+        .theme-literary h3 { font-size:16px;font-weight:bold;color:#6b5544;margin:1.6em 0 .7em; }
+        .theme-literary blockquote { border-left:2px solid #c9a98c;background:#fbf7f2;color:#7a6a5c;font-style:italic;padding:12px 18px;margin:1.4em 0; }
+        .theme-finance { font-size:15px;line-height:1.75;color:#2f3640;text-align:justify;letter-spacing:.3px; }
+        .theme-finance h1,.theme-finance h2 { font-size:18px;font-weight:bold;color:#1a3b5c;margin:1.8em 0 .8em;padding-left:10px;border-left:4px solid #1a3b5c; }
+        .theme-finance h3 { font-size:16px;font-weight:bold;color:#2c4c6b;margin:1.5em 0 .6em; }
+        .theme-finance blockquote { border-left:4px solid #b48a4e;background:#faf8f3;color:#5c5346;padding:10px 14px;margin:1.2em 0; }
+        .theme-literary p, .theme-tech p, .theme-finance p, .theme-simple p { margin-bottom:1.5em; }
+        .markdown-box { flex:1; width:100%; border:1px solid #e8e8e8; border-radius:4px; padding:12px; font-family:Consolas,Monaco,monospace; font-size:14px; line-height:1.7; resize:none; outline:none; min-height:280px; }
+        .markdown-box:focus { border-color:#1890ff; }
+        .theme-bar { display:flex; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap; padding:8px 10px; background:#fafbfc; border-radius:4px; }
+        .bundle-item { padding:12px; border:1px solid #e8e8e8; border-radius:6px; margin-bottom:10px; background:#fff; }
+        .bundle-item:hover { border-color:#91caff; }
+        .version-item { padding:8px 10px; border-radius:4px; cursor:pointer; margin-bottom:6px; }
+        .version-item:hover, .version-item.active { background:#e6f4ff; }
+        .json-import-box textarea { font-family:Consolas,Monaco,monospace; font-size:12px; line-height:1.5; }
 
         .form-row { margin-bottom: 14px; }
         .form-row label { display: block; margin-bottom: 6px; font-weight: 500; color: #333; font-size: 14px; }
@@ -80,11 +108,14 @@
             <h2>公众号发布</h2>
             <div class="menu-item" :class="{active: currentMenu === 'edit'}" @click="currentMenu = 'edit'">图文编辑</div>
             <div class="menu-item" :class="{active: currentMenu === 'list'}" @click="currentMenu = 'list'; loadArticles()">图文列表</div>
+            <div class="menu-item" :class="{active: currentMenu === 'bundle'}" @click="currentMenu = 'bundle'; loadBundles(); loadMaterials()">多图文编排</div>
             <div class="menu-item" :class="{active: currentMenu === 'publish'}" @click="currentMenu = 'publish'; loadPublishList()">发布记录</div>
             <div class="menu-item" :class="{active: currentMenu === 'materials'}" @click="currentMenu = 'materials'; loadMaterials()">素材库</div>
-            <div class="menu-item" :class="{active: currentMenu === 'stats'}" @click="currentMenu = 'stats'">基础数据</div>
+            <div class="menu-item" :class="{active: currentMenu === 'stats'}" @click="currentMenu = 'stats'; loadRanking(); loadBestTime()">基础数据</div>
+            <div class="menu-item" :class="{active: currentMenu === 'ai'}" @click="currentMenu = 'ai'">AI 助手</div>
+            <div class="menu-item" :class="{active: currentMenu === 'sync'}" @click="currentMenu = 'sync'; loadArticles(); loadPlatforms(); loadPlatformRecords()">跨平台同步</div>
             <div class="menu-item" :class="{active: currentMenu === 'config'}" @click="currentMenu = 'config'; loadConfig()">账号配置</div>
-            <div class="sidebar-footer">个人精品版 v2</div>
+            <div class="sidebar-footer">个人精品版 v3</div>
         </div>
 
         <div class="main">
@@ -94,6 +125,9 @@
                 <el-button type="success" @click="publishNow">立即发布</el-button>
                 <el-button @click="showScheduleDialog = true">定时发布</el-button>
                 <el-button type="info" @click="copyContent">一键复制排版</el-button>
+                <el-button @click="optimizeFormat">一键排版优化</el-button>
+                <el-button @click="exportHtml">导出 HTML</el-button>
+                <el-button @click="openVersionDialog" :disabled="!form.id">版本历史</el-button>
                 <el-button @click="createNew">新建</el-button>
                 <el-button type="danger" plain @click="deleteArticle" :disabled="!form.id">删除</el-button>
                 <span style="margin-left:auto;color:#999;font-size:13px;">{{ autoSaveTip }}</span>
@@ -136,10 +170,28 @@
                             <label>摘要（不填自动截取正文前 120 字）</label>
                             <el-input v-model="form.digest" type="textarea" :rows="2" placeholder="图文摘要"></el-input>
                         </div>
-                        <div style="margin-bottom:8px;"><label style="display:block;font-weight:500;color:#333;font-size:14px;">正文内容</label></div>
-                        <div id="toolbar-container"></div>
-                        <div id="editor-container"></div>
-                        <div class="hint">编辑器内插入图片会自动上传微信永久素材；正文排版已按公众号规范预设，可一键复制格式。</div>
+                        <div class="theme-bar">
+                            <label style="font-weight:500;color:#333;font-size:14px;">正文内容</label>
+                            <el-radio-group v-model="editMode" size="small" @change="onEditModeChange">
+                                <el-radio-button value="rich">富文本</el-radio-button>
+                                <el-radio-button value="markdown">Markdown</el-radio-button>
+                            </el-radio-group>
+                            <el-select v-model="themeKey" size="small" style="width:140px;" @change="applyTheme" placeholder="排版主题">
+                                <el-option v-for="t in themes" :key="t.key" :label="t.name" :value="t.key">
+                                    <span>{{ t.name }}</span><span style="color:#999;font-size:12px;margin-left:6px;">{{ t.desc }}</span>
+                                </el-option>
+                            </el-select>
+                            <el-button v-if="editMode === 'markdown'" size="small" type="primary" plain @click="convertMarkdown">转为排版 HTML</el-button>
+                            <el-button size="small" @click="openTemplateDialog">自定义模板</el-button>
+                            <span style="margin-left:auto;color:#999;font-size:12px;">主题一键应用 · 可直接复制粘贴</span>
+                        </div>
+                        <div v-show="editMode === 'rich'">
+                            <div id="toolbar-container"></div>
+                            <div id="editor-container"></div>
+                        </div>
+                        <textarea v-show="editMode === 'markdown'" v-model="markdownText" class="markdown-box"
+                                  placeholder="粘贴或书写 Markdown，点击「转为排版 HTML」即可生成公众号规范排版，右侧实时预览"></textarea>
+                        <div class="hint">编辑器内插入图片会自动上传微信永久素材；支持 Markdown、4 套内置主题与自定义模板，一键复制零失真格式。</div>
                     </div>
 
                     <!-- 手机实时预览 -->
@@ -150,7 +202,7 @@
                         <img v-if="form.cover_url" class="phone-cover" :src="form.cover_url"
                              :style="{objectFit:'cover', height:'190px', objectPosition: cropPosition + '% 50%'}">
                         <div v-if="form.cover_url" class="phone-caption">封面预览（点击左侧封面图可调整裁剪）</div>
-                        <div class="phone-content" v-html="previewContent"></div>
+                        <div class="phone-content" :class="'theme-' + themeKey" v-html="previewContent"></div>
                     </div>
                 </div>
 
@@ -194,6 +246,10 @@
                             </template>
                         </el-table-column>
                         <el-table-column prop="retry_count" label="重试" width="70"></el-table-column>
+                        <el-table-column prop="read_count" label="阅读" width="80"></el-table-column>
+                        <el-table-column prop="like_count" label="在看" width="80"></el-table-column>
+                        <el-table-column prop="share_count" label="分享" width="80"></el-table-column>
+                        <el-table-column prop="share_rate" label="分享率%" width="90"></el-table-column>
                         <el-table-column prop="wx_msg_id" label="msg_id" width="120"></el-table-column>
                         <el-table-column prop="fail_reason" label="备注" min-width="220"></el-table-column>
                     </el-table>
@@ -222,14 +278,151 @@
                     </el-table>
                 </div>
 
+                <!-- 多图文可视化编排 -->
+                <div v-if="currentMenu === 'bundle'" class="editor-layout">
+                    <div class="editor-panel">
+                        <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
+                            <strong style="font-size:16px;">多图文编排（最多 8 条 · 拖拽调整顺序）</strong>
+                            <el-button size="small" type="primary" @click="addBundleItem" :disabled="bundleForm.items.length >= 8">添加一条</el-button>
+                            <el-button size="small" @click="newBundle">新建组合</el-button>
+                            <el-button size="small" @click="saveBundle">保存</el-button>
+                            <el-button size="small" type="success" @click="syncBundle">同步到微信</el-button>
+                            <el-button size="small" type="warning" @click="publishBundle">立即发布</el-button>
+                            <el-select v-model="bundleId" size="small" style="width:190px;" placeholder="已有组合" @change="loadBundle">
+                                <el-option v-for="b in bundleList" :key="b.id" :label="'#'+b.id+' '+b.title+' ('+b.count+'条)'" :value="b.id"></el-option>
+                            </el-select>
+                            <span style="margin-left:auto;color:#999;font-size:12px;">{{ bundleForm.items.length }} / 8 条</span>
+                        </div>
+                        <div class="form-row" style="margin-bottom:10px;">
+                            <el-input v-model="bundleForm.title" placeholder="多图文组合标题（不填取第一条标题）"></el-input>
+                        </div>
+                        <div class="bundle-list" style="flex:1;overflow:auto;">
+                            <div v-for="(item, idx) in bundleForm.items" :key="idx" class="bundle-item"
+                                 draggable="true" @dragstart="dragBundleItem(idx)" @dragover.prevent @drop="dropBundleItem(idx)">
+                                <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+                                    <span style="cursor:move;color:#999;" title="拖拽排序">☰</span>
+                                    <el-tag size="small" type="info">第 {{ idx + 1 }} 条</el-tag>
+                                    <el-button size="small" @click="moveBundleItem(idx, -1)" :disabled="idx === 0">上移</el-button>
+                                    <el-button size="small" @click="moveBundleItem(idx, 1)" :disabled="idx === bundleForm.items.length - 1">下移</el-button>
+                                    <el-button size="small" type="danger" plain @click="bundleForm.items.splice(idx, 1)">删除</el-button>
+                                </div>
+                                <el-input v-model="item.title" placeholder="条目标题" size="small" style="margin-bottom:6px;"></el-input>
+                                <div style="display:flex;gap:8px;margin-bottom:6px;">
+                                    <el-input v-model="item.author" placeholder="作者" size="small" style="flex:1;"></el-input>
+                                    <el-select v-model="item.cover_media_id" placeholder="选择封面素材 media_id" filterable allow-create default-first-option size="small" style="flex:2;" @change="onBundleCoverChange(item)">
+                                        <el-option v-for="m in materialList" :key="m.media_id" :label="m.name || m.media_id" :value="m.media_id"></el-option>
+                                    </el-select>
+                                </div>
+                                <el-input v-model="item.content" type="textarea" :rows="4" placeholder="条目正文 HTML 或 Markdown 内容" size="small"></el-input>
+                            </div>
+                            <div v-if="!bundleForm.items.length" class="hint">点击「添加一条」开始编排多图文消息</div>
+                        </div>
+                    </div>
+                    <div class="preview-panel">
+                        <div class="phone-header">多图文整体预览 · 实时同步</div>
+                        <div v-for="(item, idx) in bundleForm.items" :key="idx" style="margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid #eee;">
+                            <div class="phone-title" style="font-size:16px;">{{ item.title || '未命名第' + (idx+1) + '条' }}</div>
+                            <div class="phone-meta">{{ item.author || '作者' }} · 刚刚</div>
+                            <img v-if="item.cover_url" :src="item.cover_url" style="width:100%;height:140px;object-fit:cover;border-radius:4px;margin-bottom:10px;">
+                            <div class="phone-content" v-html="item.content || '<p>暂无正文</p>'"></div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- 基础数据 -->
                 <div v-if="currentMenu === 'stats'" class="card">
                     <div style="display:flex;gap:12px;align-items:center;margin-bottom:15px;flex-wrap:wrap;">
                         <span>开始日期</span><el-date-picker v-model="statsBegin" type="date" value-format="YYYY-MM-DD" style="width:170px;"></el-date-picker>
                         <span>结束日期</span><el-date-picker v-model="statsEnd" type="date" value-format="YYYY-MM-DD" style="width:170px;"></el-date-picker>
-                        <el-button type="primary" @click="loadStats">拉取数据</el-button>
+                        <el-button type="primary" @click="loadStats">拉取基础数据</el-button>
+                        <el-button type="success" @click="syncArticleStats">同步单篇图文数据到发布记录</el-button>
                     </div>
-                    <pre style="background:#f9fafb;padding:12px;border-radius:4px;overflow:auto;max-height:500px;">{{ statsResult }}</pre>
+                    <div style="display:flex;gap:24px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
+                        <span style="font-weight:600;">最佳发布时间推荐：</span>
+                        <el-tag type="success">{{ bestTime.recommendation || '点击「最佳时段分析」获取' }}</el-tag>
+                        <el-button size="small" @click="loadBestTime">最佳时段分析</el-button>
+                    </div>
+                    <div style="margin-bottom:12px;">
+                        <strong>内容效果榜单</strong>
+                        <el-select v-model="rankSort" size="small" style="width:140px;margin-left:10px;" @change="loadRanking">
+                            <el-option label="按阅读量" value="read_count"></el-option>
+                            <el-option label="按分享率" value="share_rate"></el-option>
+                            <el-option label="按在看数" value="like_count"></el-option>
+                            <el-option label="按分享数" value="share_count"></el-option>
+                        </el-select>
+                    </div>
+                    <el-table :data="rankingList" border size="small" style="margin-bottom:16px;">
+                        <el-table-column prop="article_title" label="标题" min-width="180"></el-table-column>
+                        <el-table-column prop="actual_time" label="发布时间" width="165"></el-table-column>
+                        <el-table-column prop="read_count" label="阅读" width="80"></el-table-column>
+                        <el-table-column prop="like_count" label="在看" width="80"></el-table-column>
+                        <el-table-column prop="share_count" label="分享" width="80"></el-table-column>
+                        <el-table-column prop="fav_count" label="收藏" width="80"></el-table-column>
+                        <el-table-column prop="share_rate" label="分享率%" width="90"></el-table-column>
+                    </el-table>
+                    <pre style="background:#f9fafb;padding:12px;border-radius:4px;overflow:auto;max-height:400px;">{{ statsResult }}</pre>
+                </div>
+
+                <!-- AI 助手 -->
+                <div v-if="currentMenu === 'ai'" class="card" style="max-width:760px;">
+                    <div class="form-row"><label>主题 / 关键词</label>
+                        <el-input v-model="aiTopic" placeholder="输入主题，生成多个高点击率标题"></el-input></div>
+                    <el-button type="primary" @click="aiTitles" :loading="aiLoading">生成标题</el-button>
+                    <div v-if="aiTitleList.length" style="margin-top:12px;">
+                        <div v-for="(t, i) in aiTitleList" :key="i" style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                            <span style="flex:1;font-size:14px;">{{ t }}</span>
+                            <el-button size="small" @click="useAiTitle(t)">用作标题</el-button>
+                        </div>
+                    </div>
+                    <el-divider></el-divider>
+                    <div class="form-row"><label>正文（用于润色 / 摘要 / 校对）</label>
+                        <el-input v-model="aiContent" type="textarea" :rows="6" placeholder="粘贴或从当前文章读取"></el-input></div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <el-button @click="aiReadCurrent">读取当前文章正文</el-button>
+                        <el-button type="success" @click="aiPolish" :loading="aiLoading">内容润色</el-button>
+                        <el-button @click="aiSummary" :loading="aiLoading">智能摘要</el-button>
+                        <el-button type="warning" @click="aiProofread" :loading="aiLoading">错别字校对</el-button>
+                    </div>
+                    <div v-if="aiResult" style="margin-top:14px;background:#f9fafb;border:1px solid #eee;border-radius:4px;padding:12px;max-height:300px;overflow:auto;">
+                        <div style="font-weight:600;margin-bottom:8px;">{{ aiResultLabel }}</div>
+                        <div v-if="aiProofErrors && aiProofErrors.length" style="margin-bottom:8px;">
+                            <div v-for="(e, i) in aiProofErrors" :key="i" style="color:#cf1322;font-size:13px;">{{ e.type }}：{{ e.from }} → {{ e.to }}</div>
+                        </div>
+                        <pre style="white-space:pre-wrap;font-size:13px;margin:0;">{{ aiResult }}</pre>
+                    </div>
+                    <div class="hint">未配置 AI 接口时，标题生成 / 摘要 / 校对走本地降级；配置环境变量 AI_BASE_URL、AI_API_KEY、AI_MODEL 即可接入 OpenAI 兼容接口（润色需配置后可用）。</div>
+                </div>
+
+                <!-- 跨平台同步 -->
+                <div v-if="currentMenu === 'sync'" class="card">
+                    <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
+                        <el-select v-model="platformArticleId" size="small" style="width:220px;" placeholder="选择图文" @change="loadPlatformRecords">
+                            <el-option v-for="a in articleList" :key="a.id" :label="'#'+a.id+' '+a.title" :value="a.id"></el-option>
+                        </el-select>
+                        <el-select v-model="platformKey" size="small" style="width:150px;" placeholder="目标平台">
+                            <el-option v-for="p in platformList" :key="p.key" :label="p.name + '（' + p.format + '）'" :value="p.key"></el-option>
+                        </el-select>
+                        <el-input v-model="webhookUrl" size="small" style="width:280px;" placeholder="可选：Webhook 地址（POST JSON）"></el-input>
+                        <el-button size="small" type="primary" @click="doAdaptPlatform">适配预览</el-button>
+                        <el-button size="small" type="success" @click="doSyncPlatform">同步并记录</el-button>
+                    </div>
+                    <div v-if="platformContent" style="background:#f9fafb;border:1px solid #eee;border-radius:4px;padding:12px;margin-bottom:16px;max-height:240px;overflow:auto;">
+                        <div style="font-weight:600;margin-bottom:6px;">适配内容预览</div>
+                        <pre style="white-space:pre-wrap;font-size:13px;margin:0;">{{ platformContent }}</pre>
+                    </div>
+                    <el-table :data="platformRecords" border size="small">
+                        <el-table-column prop="id" label="ID" width="60"></el-table-column>
+                        <el-table-column prop="platform" label="平台" width="110"></el-table-column>
+                        <el-table-column prop="title" label="标题" min-width="160"></el-table-column>
+                        <el-table-column label="状态" width="100">
+                            <template #default="scope">
+                                <el-tag :type="scope.row.status === 'success' ? 'success' : scope.row.status === 'failed' ? 'danger' : 'info'" size="small">{{ scope.row.status }}</el-tag>
+                            </template>
+                        </el-table-column>
+                        <el-table-column prop="message" label="说明" min-width="220"></el-table-column>
+                        <el-table-column prop="update_time" label="更新时间" width="165"></el-table-column>
+                    </el-table>
+                    <div class="hint">知乎 / 小红书 / 微博开放接口对个人权限有限，本功能提供格式适配与发布状态记录，可结合 Webhook 接入 RPA 或第三方同步工具。</div>
                 </div>
 
                 <!-- 账号配置 -->
@@ -277,6 +470,127 @@
         </template>
     </el-dialog>
 
+    <!-- 自定义排版模板配置 -->
+    <el-dialog v-model="showTemplateDialog" title="自定义排版模板" width="920px">
+        <div style="display:flex;gap:20px;max-height:560px;overflow:auto;">
+            <div style="width:220px;flex-shrink:0;border-right:1px solid #eee;padding-right:12px;">
+                <el-button size="small" type="primary" style="width:100%;margin-bottom:10px;" @click="newTemplate">+ 新建模板</el-button>
+                <div v-for="t in themes" :key="t.key" class="version-item" @click="selectTemplate(t.key)"
+                     :class="{active: tplForm.key === t.key}">
+                    <div style="font-weight:600;font-size:13px;">
+                        <el-tag v-if="t.builtin" size="mini" type="info">内置</el-tag>
+                        <el-tag v-else size="mini" type="success">自定义</el-tag>
+                        {{ t.name }}
+                    </div>
+                    <div style="color:#999;font-size:12px;">{{ t.key }} · {{ t.desc }}</div>
+                </div>
+            </div>
+            <div style="flex:1;min-width:0;">
+                <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
+                    <el-button size="small" type="primary" @click="saveTemplate" :disabled="!tplForm.key || tplForm.builtin">保存模板</el-button>
+                    <el-button size="small" type="success" @click="useSelectedTemplate" :disabled="!tplForm.key">应用到当前文章</el-button>
+                    <el-button size="small" type="danger" plain @click="deleteTemplate" :disabled="!tplForm.key || tplForm.builtin">删除</el-button>
+                    <el-button size="small" @click="openTemplateGuide">查看配置指南</el-button>
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+                    <div style="width:180px;"><label style="font-size:12px;color:#666;">模板 Key（英文/数字/-/_）</label>
+                        <el-input v-model="tplForm.key" size="small" :disabled="tplForm.builtin" placeholder="如 my_style"></el-input></div>
+                    <div style="width:180px;"><label style="font-size:12px;color:#666;">模板名称</label>
+                        <el-input v-model="tplForm.name" size="small" placeholder="如 我的专栏"></el-input></div>
+                    <div style="width:180px;"><label style="font-size:12px;color:#666;">继承基础主题</label>
+                        <el-select v-model="tplForm.base" size="small" style="width:100%;">
+                            <el-option v-for="t in builtinThemes" :key="t.key" :label="t.name" :value="t.key"></el-option>
+                        </el-select></div>
+                    <div style="flex:1;min-width:160px;"><label style="font-size:12px;color:#666;">说明</label>
+                        <el-input v-model="tplForm.desc" size="small" placeholder="适用场景"></el-input></div>
+                </div>
+                <div style="font-size:12px;color:#999;margin-bottom:8px;">CSS 样式项（留空则继承基础主题；仅支持内联样式属性）</div>
+                <el-form label-width="56px" size="small">
+                    <el-form-item v-for="f in tplFields" :key="f.key" :label="f.label">
+                        <el-input v-model="tplForm.styles[f.key]" :placeholder="f.hint"></el-input>
+                    </el-form-item>
+                </el-form>
+                <div style="font-size:12px;color:#999;margin:10px 0 6px;">样式实时预览</div>
+                <div class="phone-content" :style="tplPreviewStyle" style="border:1px solid #eee;padding:12px;border-radius:4px;max-height:180px;overflow:auto;"
+                     v-html="tplSampleHtml"></div>
+                <div style="margin-top:14px;border-top:1px dashed #e8e8e8;padding-top:10px;">
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                        <strong style="font-size:13px;">AI / JSON 批量导入</strong>
+                        <el-button size="mini" @click="openTemplateGuide">配置规范</el-button>
+                        <el-button size="mini" @click="copyTemplateSchema">复制 JSON Schema</el-button>
+                        <el-button size="mini" @click="exportTemplatesJson">导出当前模板 JSON</el-button>
+                    </div>
+                    <el-input v-model="tplJsonText" type="textarea" :rows="5" class="json-import-box"
+                              placeholder="粘贴 AI 生成的模板 JSON（单个对象或数组），点击「导入 JSON」即可创建/更新"></el-input>
+                    <div style="margin-top:6px;">
+                        <el-button size="small" type="primary" @click="importTemplatesJson">导入 JSON</el-button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <template #footer><el-button type="primary" @click="showTemplateDialog = false">完成</el-button></template>
+    </el-dialog>
+
+    <!-- 模板配置指南 -->
+    <el-dialog v-model="showTemplateGuide" title="自定义模板配置指南" width="780px">
+        <div style="font-size:14px;line-height:1.8;color:#333;">
+            <h3>1. 基本用法</h3>
+            <p>点击编辑区「自定义模板」→「新建模板」，填写模板 Key、名称、选择继承的基础主题，再按需覆盖 CSS 样式项即可保存。保存后在编辑区主题下拉框选择该模板，点「一键排版优化」或切换 Markdown 主题即可应用。</p>
+            <h3>2. 模板 Key 规则</h3>
+            <p>仅允许英文字母、数字、下划线、连字符（如 <code>weekly_col</code>）；不可与内置主题 <code>simple / tech / literary / finance</code> 重名。修改已使用模板后，需重新应用一次才会更新已有文章。</p>
+            <h3>3. 可配置样式项</h3>
+            <ul>
+                <li><code>body</code>：外层容器（字号、行高、正文色、对齐、字间距）</li>
+                <li><code>p</code>：段落间距</li>
+                <li><code>h2 / h3</code>：标题与小标题（字号、颜色、边框或下划线）</li>
+                <li><code>quote</code>：引用块（左边框、背景、内边距）</li>
+                <li><code>img</code>：图片（居中、圆角、宽度）</li>
+                <li><code>hr</code>：分割线</li>
+                <li><code>code / pre</code>：行内代码与代码块</li>
+                <li><code>accent</code>：主题强调色（用于界面标识）</li>
+            </ul>
+            <h3>4. 样式写法建议</h3>
+            <p>使用标准 CSS 内联属性（如 <code>font-size:15px;line-height:1.8;color:#3f3f3f;</code>），以英文分号结尾；避免使用 class、id、外部字体或 <code>position:fixed</code>（公众号后台会过滤）。正文推荐 14–16px、行高 1.6–2.0、两端对齐，图片设置 <code>max-width:100%;display:block;margin:12px auto;</code> 保证居中。</p>
+            <h3>5. 通过接口 / 文件配置</h3>
+            <p>也可调用 <code>POST /api/format/templates</code> 创建模板，完整字段与示例见 <code>docs/模板配置指南.md</code>。模板保存在本地 SQLite 的 <code>template</code> 表中，随备份数据库一起迁移。</p>
+        </div>
+        <template #footer><el-button type="primary" @click="showTemplateGuide = false">知道了</el-button></template>
+    </el-dialog>
+
+    <el-dialog v-model="showVersionDialog" title="草稿版本历史（最近 10 版）" width="760px">
+    <el-dialog v-model="showVersionDialog" title="草稿版本历史（最近 10 版）" width="760px">
+        <div style="display:flex;gap:16px;max-height:460px;overflow:auto;">
+            <div style="width:240px;flex-shrink:0;border-right:1px solid #eee;padding-right:10px;">
+                <div v-for="v in versionList" :key="v.id" @click="selectVersion(v.id)" class="version-item"
+                     :class="{active: selectedVersionId === v.id}">
+                    <div style="font-weight:600;font-size:13px;">v{{ v.version_no }} · {{ v.title || '(无标题)' }}</div>
+                    <div style="color:#999;font-size:12px;">{{ v.create_time }}</div>
+                </div>
+                <div v-if="!versionList.length" class="hint">暂无历史版本</div>
+            </div>
+            <div style="flex:1;min-width:0;">
+                <div v-if="versionDetail">
+                    <div style="margin-bottom:10px;"><strong>v{{ versionDetail.version_no }} {{ versionDetail.title }}</strong></div>
+                    <div v-if="versionDetail.diff && versionDetail.diff.length" style="margin-bottom:12px;background:#fafbfc;padding:10px;border-radius:4px;max-height:180px;overflow:auto;">
+                        <div style="font-size:12px;color:#999;margin-bottom:6px;">与当前草稿差异（{{ versionDetail.diff.length }} 处）</div>
+                        <div v-for="(d, i) in versionDetail.diff" :key="i" style="font-size:13px;margin-bottom:4px;"
+                             :style="{color: d.type === 'added' ? '#389e0d' : '#cf1322'}">
+                            {{ d.type === 'added' ? '+ ' : '- ' }}{{ d.text.slice(0, 160) }}
+                        </div>
+                    </div>
+                    <div style="font-size:12px;color:#999;margin-bottom:6px;">版本内容预览</div>
+                    <div class="phone-content" style="max-height:200px;overflow:auto;border:1px solid #eee;padding:10px;border-radius:4px;"
+                         v-html="versionDetail.content || '<p>空</p>'"></div>
+                </div>
+                <div v-else class="hint">点击左侧版本查看详情与差异</div>
+            </div>
+        </div>
+        <template #footer>
+            <el-button @click="showVersionDialog = false">关闭</el-button>
+            <el-button type="warning" :disabled="!versionDetail" @click="restoreSelectedVersion">回退到此版本</el-button>
+        </template>
+    </el-dialog>
+
     <div id="msg"><el-alert v-if="msg.text" :title="msg.text" :type="msg.ok ? 'success' : 'error'" show-icon closable @close="msg.text = ''"></el-alert></div>
 </div>
 
@@ -291,7 +605,8 @@ const wangEditor = window.wangEditor;
 createApp({
     setup() {
         const menuTitles = {
-            list: '图文列表', publish: '发布记录', materials: '素材库', stats: '基础数据', config: '账号配置'
+            list: '图文列表', bundle: '多图文编排', publish: '发布记录', materials: '素材库', stats: '基础数据',
+            ai: 'AI 助手', sync: '跨平台同步', config: '账号配置'
         };
         const currentMenu = ref('edit');
         const saving = ref(false);
@@ -309,6 +624,75 @@ createApp({
         const statsResult = ref('点击「拉取数据」获取微信基础数据');
         const cfg = reactive({ app_id: '', app_secret: '' });
         const cfgStatus = ref('');
+        const themes = ref([
+            {key:'simple', name:'简约', desc:'干净留白'},
+            {key:'tech', name:'科技', desc:'清爽蓝调'},
+            {key:'literary', name:'文艺', desc:'温润米色'},
+            {key:'finance', name:'财经', desc:'沉稳克制'}
+        ]);
+        const themeKey = ref('simple');
+
+        const showTemplateDialog = ref(false);
+        const showTemplateGuide = ref(false);
+        const builtinThemes = ref([
+            {key:'simple', name:'简约'}, {key:'tech', name:'科技'},
+            {key:'literary', name:'文艺'}, {key:'finance', name:'财经'}
+        ]);
+        const tplFields = [
+            {key:'body', label:'正文容器', hint:'font-size:15px;line-height:1.75;color:#3f3f3f;text-align:justify;'},
+            {key:'p', label:'段落', hint:'margin:0 0 1.5em;'},
+            {key:'h2', label:'标题', hint:'font-size:18px;font-weight:bold;color:#191919;margin:1.8em 0 .8em;'},
+            {key:'h3', label:'小标题', hint:'font-size:16px;font-weight:bold;color:#333;margin:1.5em 0 .6em;'},
+            {key:'quote', label:'引用', hint:'border-left:4px solid #999;background:#fafafa;padding:10px 14px;'},
+            {key:'img', label:'图片', hint:'max-width:100%;display:block;margin:12px auto;'},
+            {key:'hr', label:'分割线', hint:'border:none;border-top:1px solid #e8e8e8;margin:1.8em 0;'},
+            {key:'code', label:'行内代码', hint:'background:#f5f5f5;padding:2px 5px;border-radius:3px;'},
+            {key:'pre', label:'代码块', hint:'background:#f7f7f7;padding:12px;border-radius:4px;'},
+            {key:'accent', label:'强调色', hint:'#333333'}
+        ];
+        const tplForm = reactive({ key: '', name: '', desc: '', accent: '#333333', base: 'simple', builtin: true, styles: {} });
+        const tplJsonText = ref('');
+        const tplPreviewStyle = computed(() =>
+            (tplForm.styles.body || 'font-size:15px;line-height:1.75;color:#3f3f3f;text-align:justify;').trim());
+        const tplSampleHtml = computed(() => {
+            const st = (k, fb) => (tplForm.styles[k] || '').trim() || fb;
+            return `<section style="${tplPreviewStyle.value}">` +
+                `<h2 style="${st('h2','font-size:18px;font-weight:bold;color:#191919;margin:1.8em 0 .8em;')}">示例标题样式</h2>` +
+                `<p style="${st('p','margin:0 0 1.5em;')}${tplPreviewStyle.value}">这是一段用于预览自定义模板的正文，支持 <strong>加粗</strong> 与两端对齐效果。</p>` +
+                `<blockquote style="${st('quote','border-left:4px solid #999;background:#fafafa;padding:10px 14px;')}">` +
+                `<p style="margin:0;color:inherit;">这是引用块样式示例。</p></blockquote></section>`;
+        });
+        const editMode = ref('rich');
+        const markdownText = ref('');
+
+        const showVersionDialog = ref(false);
+        const versionList = ref([]);
+        const selectedVersionId = ref(null);
+        const versionDetail = ref(null);
+
+        const bundleId = ref(null);
+        const bundleList = ref([]);
+        const bundleForm = reactive({ title: '', items: [] });
+        let dragFromIndex = -1;
+
+        const rankingList = ref([]);
+        const rankSort = ref('read_count');
+        const bestTime = reactive({ recommendation: '', hours: [], weekdays: [] });
+
+        const aiTopic = ref('');
+        const aiContent = ref('');
+        const aiTitleList = ref([]);
+        const aiResult = ref('');
+        const aiResultLabel = ref('');
+        const aiProofErrors = ref([]);
+        const aiLoading = ref(false);
+
+        const platformArticleId = ref(null);
+        const platformKey = ref('zhihu');
+        const webhookUrl = ref('');
+        const platformList = ref([]);
+        const platformRecords = ref([]);
+        const platformContent = ref('');
         const msg = reactive({ text: '', ok: true });
 
         const form = reactive({
@@ -318,13 +702,37 @@ createApp({
 
         let editor = null;
         let autoSaveTimer = null;
+        let markdownTimer = null;
 
         const menuTitle = computed(() => menuTitles[currentMenu.value] || '');
-        const previewContent = computed(() => form.content || '<p>开始编辑你的图文内容...</p>');
+        const markdownPreview = ref('');
+        const previewContent = computed(() => {
+            if (editMode.value === 'markdown' && markdownText.value.trim()) {
+                return markdownPreview.value || '<p>正在渲染 Markdown...</p>';
+            }
+            return form.content || '<p>开始编辑你的图文内容...</p>';
+        });
 
         function notify(text, ok = true) {
             ElMessage({ message: text, type: ok ? 'success' : 'error', duration: 4000 });
             msg.text = text; msg.ok = ok;
+        }
+
+        function renderMarkdownPreview() {
+            if (markdownTimer) clearTimeout(markdownTimer);
+            if (editMode.value !== 'markdown' || !markdownText.value.trim()) {
+                markdownPreview.value = '';
+                return;
+            }
+            markdownTimer = setTimeout(async () => {
+                try {
+                    const res = await api('/api/format/markdown', {
+                        method: 'POST', headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({ content: markdownText.value, theme: themeKey.value })
+                    });
+                    markdownPreview.value = res.html;
+                } catch (e) { markdownPreview.value = '<p>Markdown 渲染失败</p>'; }
+            }, 200);
         }
 
         async function api(url, options = {}) {
@@ -431,7 +839,7 @@ createApp({
                             toolbarKeys: [
                                 'headerSelect', 'bold', 'italic', 'underline', 'color', 'bgColor',
                                 '|', 'justifyLeft', 'justifyCenter', 'justifyRight', 'justifyJustify',
-                                '|', 'lineHeight', 'quote', 'bulletedList', 'numberedList',
+                                '|', 'lineHeight', 'blockquote', 'bulletedList', 'numberedList',
                                 '|', 'insertImage', 'insertLink', 'divider',
                                 '|', 'undo', 'redo', 'clearStyle', 'fullScreen'
                             ]
@@ -446,12 +854,23 @@ createApp({
             initFallbackEditor(wangEditor ? '编辑器加载异常' : 'CDN 不可用');
         }
 
-        function getPayload() {
+        async function getPayload() {
+            let content = editor ? editor.getHtml() : form.content;
+            if (editMode.value === 'markdown' && markdownText.value.trim()) {
+                try {
+                    const res = await api('/api/format/markdown', {
+                        method: 'POST', headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({ content: markdownText.value, theme: themeKey.value })
+                    });
+                    content = res.html;
+                    form.content = content;
+                } catch (e) { /* 保留上次有效内容 */ }
+            }
             return {
                 title: form.title.trim(),
                 author: form.author.trim(),
                 digest: form.digest.trim(),
-                content: editor ? editor.getHtml() : form.content,
+                content,
                 cover_media_id: form.cover_media_id || '',
                 cover_url: form.cover_url || ''
             };
@@ -460,7 +879,7 @@ createApp({
         async function saveArticle(silent = false) {
             saving.value = true;
             try {
-                const payload = getPayload();
+                const payload = await getPayload();
                 form.content = payload.content;
                 const data = form.id
                     ? await api('/api/article/' + form.id, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) })
@@ -546,8 +965,96 @@ createApp({
         }
 
         // 一键复制公众号排版（含内联样式，粘贴样式零失真）
+        function onEditModeChange(mode) {
+            if (mode === 'markdown' && markdownText.value === '' && form.content && !editor) {
+                markdownText.value = form.content;
+            }
+        }
+
+        async function convertMarkdown() {
+            if (!markdownText.value.trim()) { notify('请先输入 Markdown 内容', false); return; }
+            try {
+                const res = await api('/api/format/markdown', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ content: markdownText.value, theme: themeKey.value })
+                });
+                form.content = res.html;
+                markdownPreview.value = res.html;
+                notify('Markdown 已转换为公众号排版，可直接保存、复制或导出（保留完整内联样式）');
+            } catch (e) { notify('转换失败：' + e.message, false); }
+        }
+
+        async function applyTheme() {
+            try {
+                const source = editMode.value === 'markdown' && markdownText.value.trim() ? '' : (editor ? editor.getHtml() : form.content);
+                if (!source) { notify('已切换主题，输入正文后自动应用'); return; }
+                const res = await api('/api/format/optimize', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ content: source, theme: themeKey.value })
+                });
+                form.content = res.html;
+                if (editor) editor.setHtml(res.html);
+                notify('已应用「' + (themes.value.find(t => t.key === themeKey.value)?.name || themeKey.value) + '」排版主题');
+            } catch (e) { notify('应用主题失败：' + e.message, false); }
+        }
+
+        async function optimizeFormat() {
+            const source = (await getPayload()).content;
+            if (!source || !source.replace(/<[^>]+>/g, '').trim()) { notify('正文为空，无需排版优化', false); return; }
+            try {
+                const res = await api('/api/format/optimize', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ content: source, theme: themeKey.value })
+                });
+                form.content = res.html;
+                if (editor) editor.setHtml(res.html);
+                notify('已一键优化排版：段落、图片居中、两端对齐与字号色值已统一');
+            } catch (e) { notify('排版优化失败：' + e.message, false); }
+        }
+
+        async function exportHtml() {
+            const source = (await getPayload()).content;
+            if (!source) { notify('正文为空，无法导出', false); return; }
+            try {
+                const res = await api('/api/format/optimize', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ content: source, theme: themeKey.value })
+                });
+                const doc = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>' +
+                    (form.title || '公众号图文').replace(/[<>&"]/g, '') + '</title></head><body style="max-width:677px;margin:24px auto;padding:0 16px;">' +
+                    '<h1 style="font-size:22px;font-weight:bold;color:#191919;line-height:1.4;">' +
+                    (form.title || '').replace(/[<>&"]/g, '') + '</h1>' + res.html + '</body></html>';
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob([doc], {type: 'text/html;charset=utf-8'}));
+                a.download = (form.title || 'article') + '.html';
+                a.click();
+                URL.revokeObjectURL(a.href);
+                notify('已导出带样式 HTML 文件');
+            } catch (e) { notify('导出失败：' + e.message, false); }
+        }
+
         async function copyContent() {
             const preview = document.querySelector('.phone-content');
+            if (!preview) return;
+            // 优先使用后端内联样式 HTML，保证粘贴到公众号后台零失真
+            try {
+                const source = editMode.value === 'markdown' && markdownText.value.trim()
+                    ? markdownPreview.value : form.content;
+                const res = await api('/api/format/optimize', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ content: source, theme: themeKey.value })
+                });
+                if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
+                    await navigator.clipboard.write([
+                        new ClipboardItem({
+                            'text/html': new Blob([res.html], {type: 'text/html'}),
+                            'text/plain': new Blob([res.html.replace(/<[^>]+>/g, '')], {type: 'text/plain'})
+                        })
+                    ]);
+                    notify('排版已复制，直接粘贴到公众号后台即可');
+                    return;
+                }
+            } catch (e) { /* 回退到 DOM 选区复制 */ }
             if (!preview) return;
             const clone = preview.cloneNode(true);
             // 将正文排版样式内联到每个元素，确保复制到公众号后台不丢失
@@ -602,6 +1109,8 @@ createApp({
                 const a = await api('/api/article/' + id);
                 Object.assign(form, a);
                 currentMenu.value = 'edit';
+                editMode.value = 'rich';
+                markdownText.value = '';
                 await nextTick();
                 if (editor) editor.setHtml(a.content || '');
             } catch (e) { notify('加载图文失败：' + e.message, false); }
@@ -610,6 +1119,7 @@ createApp({
         async function createNew() {
             Object.assign(form, { id: null, title: '', author: '', digest: '', content: '',
                 cover_media_id: '', cover_url: '', wx_media_id: '', status: 0 });
+            markdownText.value = '';
             autoSaveTip.value = '';
             currentMenu.value = 'edit';
             await nextTick();
@@ -691,6 +1201,8 @@ createApp({
             } catch (e) { notify('刷新失败：' + e.message, false); }
         }
 
+        watch([markdownText, editMode, themeKey], () => renderMarkdownPreview());
+
         watch(currentMenu, async (menu) => {
             if (menu === 'edit') {
                 await nextTick();
@@ -701,12 +1213,360 @@ createApp({
             }
         });
 
+        // ===================== 草稿版本历史 =====================
+        async function openVersionDialog() {
+            if (!form.id) return;
+            showVersionDialog.value = true;
+            selectedVersionId.value = null;
+            versionDetail.value = null;
+            try { versionList.value = await api('/api/article/' + form.id + '/versions'); }
+            catch (e) { notify('加载版本失败：' + e.message, false); }
+        }
+
+        async function selectVersion(id) {
+            selectedVersionId.value = id;
+            try { versionDetail.value = await api('/api/article/versions/' + id + '?compare_to=0'); }
+            catch (e) { notify('加载版本详情失败：' + e.message, false); }
+        }
+
+        async function restoreSelectedVersion() {
+            if (!versionDetail.value) return;
+            if (!confirm('确认回退到 v' + versionDetail.value.version_no + '？当前内容会保留为一个历史版本。')) return;
+            try {
+                const data = await api('/api/article/versions/' + versionDetail.value.id + '/restore', { method: 'POST' });
+                Object.assign(form, data);
+                markdownText.value = '';
+                editMode.value = 'rich';
+                if (editor) editor.setHtml(data.content || '');
+                showVersionDialog.value = false;
+                notify(data.msg);
+            } catch (e) { notify('回退失败：' + e.message, false); }
+        }
+
+        // ===================== 多图文编排 =====================
+        function newBundle() {
+            bundleId.value = null;
+            Object.assign(bundleForm, { title: '', items: [{ title: '', author: '', digest: '', content: '', cover_media_id: '', cover_url: '' }] });
+        }
+
+        async function loadBundles() {
+            try { bundleList.value = await api('/api/bundle/list'); } catch (e) { /* ignore */ }
+        }
+
+        async function loadBundle() {
+            if (!bundleId.value) return;
+            try {
+                const data = await api('/api/bundle/' + bundleId.value);
+                Object.assign(bundleForm, { title: data.title, items: data.items || [] });
+            } catch (e) { notify('加载多图文失败：' + e.message, false); }
+        }
+
+        function addBundleItem() {
+            if (bundleForm.items.length >= 8) { notify('多图文最多 8 条', false); return; }
+            bundleForm.items.push({ title: '', author: '', digest: '', content: '', cover_media_id: '', cover_url: '' });
+        }
+
+        function moveBundleItem(idx, delta) {
+            const target = idx + delta;
+            if (target < 0 || target >= bundleForm.items.length) return;
+            const arr = bundleForm.items.slice();
+            [arr[idx], arr[target]] = [arr[target], arr[idx]];
+            bundleForm.items.splice(0, arr.length, ...arr);
+        }
+
+        function onBundleCoverChange(item) {
+            const m = materialList.value.find(x => x.media_id === item.cover_media_id);
+            if (m) item.cover_url = m.url || '';
+        }
+
+        function dragBundleItem(idx) { dragFromIndex = idx; }
+        function dropBundleItem(idx) {
+            if (dragFromIndex < 0 || dragFromIndex === idx) return;
+            const arr = bundleForm.items.slice();
+            const [moved] = arr.splice(dragFromIndex, 1);
+            arr.splice(idx, 0, moved);
+            bundleForm.items.splice(0, arr.length, ...arr);
+            dragFromIndex = -1;
+        }
+
+        async function saveBundle() {
+            if (!bundleForm.items.length) { notify('请至少添加 1 条图文', false); return; }
+            const payload = { title: bundleForm.title, items: bundleForm.items };
+            try {
+                const data = bundleId.value
+                    ? await api('/api/bundle/' + bundleId.value, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) })
+                    : await api('/api/bundle/save', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+                bundleId.value = data.id;
+                await loadBundles();
+                notify(data.msg);
+            } catch (e) { notify('保存多图文失败：' + e.message, false); }
+        }
+
+        async function syncBundle() {
+            const id = await saveBundleSilent();
+            if (!id) return;
+            try {
+                const data = await api('/api/bundle/sync/' + id, { method: 'POST' });
+                await loadBundles();
+                notify(data.msg);
+            } catch (e) { notify('同步多图文失败：' + e.message, false); }
+        }
+
+        async function publishBundle() {
+            const id = await saveBundleSilent();
+            if (!id) return;
+            if (!confirm('确认立即群发这条多图文消息？（群发不可撤销，请核对顺序与内容）')) return;
+            try {
+                const data = await api('/api/publish/create', {
+                    method: 'POST', headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({ bundle_id: id })
+                });
+                notify('多图文发布成功，任务 ID: ' + data.task_id);
+            } catch (e) { notify('发布失败：' + e.message, false); }
+        }
+
+        async function saveBundleSilent() {
+            if (!bundleForm.items.length) { notify('请至少添加 1 条图文', false); return null; }
+            const payload = { title: bundleForm.title, items: bundleForm.items };
+            try {
+                const data = bundleId.value
+                    ? await api('/api/bundle/' + bundleId.value, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) })
+                    : await api('/api/bundle/save', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+                bundleId.value = data.id;
+                return data.id;
+            } catch (e) { notify('保存多图文失败：' + e.message, false); return null; }
+        }
+
+        // ===================== 数据榜单 / 最佳时段 =====================
+        async function syncArticleStats() {
+            const qs = [];
+            if (statsBegin.value) qs.push('begin_date=' + statsBegin.value);
+            if (statsEnd.value) qs.push('end_date=' + statsEnd.value);
+            try {
+                const data = await api('/api/stats/sync_articles' + (qs.length ? '?' + qs.join('&') : ''), { method: 'POST' });
+                notify('已同步 ' + data.updated + ' 条发布记录的数据');
+                await loadPublishList();
+                await loadRanking();
+                await loadBestTime();
+            } catch (e) { notify('同步图文数据失败：' + e.message, false); }
+        }
+
+        async function loadRanking() {
+            try { rankingList.value = await api('/api/stats/ranking?sort_by=' + rankSort.value); }
+            catch (e) { /* ignore */ }
+        }
+
+        async function loadBestTime() {
+            try { Object.assign(bestTime, await api('/api/stats/best_time')); }
+            catch (e) { /* ignore */ }
+        }
+
+        // ===================== 自定义排版模板 =====================
+        async function loadThemes() {
+            try {
+                const list = await api('/api/format/themes');
+                if (list && list.length) themes.value = list;
+                builtinThemes.value = list.filter(t => t.builtin);
+            } catch (e) { /* ignore */ }
+        }
+
+        function newTemplate() {
+            Object.assign(tplForm, { key: '', name: '', desc: '', accent: '#333333', base: 'simple', builtin: false, styles: {} });
+        }
+
+        async function selectTemplate(key) {
+            try {
+                const data = await api('/api/format/themes/' + encodeURIComponent(key));
+                Object.assign(tplForm, {
+                    key: data.key, name: data.name, desc: data.desc || '',
+                    accent: data.accent || '#333333', base: 'simple',
+                    builtin: !!data.builtin, styles: { ...(data.styles || {}) }
+                });
+            } catch (e) { notify('加载模板失败：' + e.message, false); }
+        }
+
+        async function saveTemplate() {
+            if (!tplForm.key || !/^[a-zA-Z0-9_-]+$/.test(tplForm.key)) {
+                notify('模板 Key 仅允许英文字母、数字、下划线和连字符', false); return;
+            }
+            if (!tplForm.name.trim()) { notify('请填写模板名称', false); return; }
+            const payload = {
+                key: tplForm.key, name: tplForm.name.trim(), desc: tplForm.desc.trim(),
+                accent: tplForm.accent.trim() || '#333333', base: tplForm.base, styles: tplForm.styles
+            };
+            try {
+                const exists = themes.value.some(t => t.key === tplForm.key && !t.builtin);
+                const data = exists
+                    ? await api('/api/format/templates/' + encodeURIComponent(tplForm.key), {
+                        method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) })
+                    : await api('/api/format/templates', {
+                        method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+                tplForm.builtin = false;
+                await loadThemes();
+                notify(data.msg);
+            } catch (e) { notify('保存模板失败：' + e.message, false); }
+        }
+
+        async function deleteTemplate() {
+            if (tplForm.builtin) return;
+            if (!confirm('确认删除模板「' + tplForm.name + '」？')) return;
+            try {
+                await api('/api/format/templates/' + encodeURIComponent(tplForm.key), { method: 'DELETE' });
+                await loadThemes();
+                newTemplate();
+                notify('模板已删除');
+            } catch (e) { notify('删除模板失败：' + e.message, false); }
+        }
+
+        async function useSelectedTemplate() {
+            if (!tplForm.key) return;
+            themeKey.value = tplForm.key;
+            showTemplateDialog.value = false;
+            await applyTheme();
+        }
+
+        function openTemplateDialog() {
+            showTemplateDialog.value = true;
+            if (tplForm.key) selectTemplate(tplForm.key);
+            else selectTemplate(themeKey.value);
+        }
+
+        function openTemplateGuide() { showTemplateGuide.value = true; }
+
+        async function importTemplatesJson() {
+            let parsed;
+            try { parsed = JSON.parse(tplJsonText.value); }
+            catch (e) { notify('JSON 格式错误：' + e.message, false); return; }
+            try {
+                const data = await api('/api/format/templates/import', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(parsed)
+                });
+                await loadThemes();
+                if (data.created && data.created[0]) await selectTemplate(data.created[0]);
+                notify(data.msg);
+            } catch (e) { notify('导入失败：' + e.message, false); }
+        }
+
+        async function copyTemplateSchema() {
+            try {
+                const schema = await api('/api/format/schema');
+                await navigator.clipboard.writeText(JSON.stringify(schema, null, 2));
+                notify('已复制 JSON Schema（含示例），可直接发给 AI 生成模板');
+            } catch (e) { notify('复制 Schema 失败：' + e.message, false); }
+        }
+
+        async function exportTemplatesJson() {
+            const customKeys = themes.value.filter(t => !t.builtin).map(t => t.key);
+            if (!customKeys.length) { notify('暂无自定义模板可导出', false); return; }
+            const list = [];
+            for (const k of customKeys) {
+                const d = await api('/api/format/themes/' + encodeURIComponent(k));
+                list.push({ key: d.key, name: d.name, desc: d.desc, accent: d.accent, base: 'simple', styles: d.styles });
+            }
+            tplJsonText.value = JSON.stringify(list, null, 2);
+            notify('已导出 ' + list.length + ' 个模板 JSON 到输入框');
+        }
+
+        // ===================== AI 助手 =====================
+        function aiReadCurrent() {
+            aiContent.value = editor ? editor.getHtml() : form.content;
+            notify('已读取当前文章正文');
+        }
+        function useAiTitle(t) {
+            form.title = t;
+            notify('标题已填入编辑器');
+        }
+        async function aiTitles() {
+            if (!aiTopic.value.trim()) { notify('请输入主题', false); return; }
+            aiLoading.value = true;
+            try {
+                const data = await api('/api/ai/titles', {
+                    method: 'POST', headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({ topic: aiTopic.value, n: 5 }) });
+                aiTitleList.value = data.titles || [];
+                aiResult.value = ''; aiProofErrors.value = [];
+                notify('已生成 ' + aiTitleList.value.length + ' 个标题');
+            } catch (e) { notify('生成标题失败：' + e.message, false); }
+            finally { aiLoading.value = false; }
+        }
+        async function aiPolish() {
+            if (!aiContent.value.trim()) { notify('请先输入或读取正文', false); return; }
+            aiLoading.value = true;
+            try {
+                const data = await api('/api/ai/polish', {
+                    method: 'POST', headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({ content: aiContent.value }) });
+                aiResult.value = data.content; aiResultLabel.value = '润色结果';
+                aiProofErrors.value = [];
+                notify('润色完成');
+            } catch (e) { notify('润色失败：' + e.message, false); }
+            finally { aiLoading.value = false; }
+        }
+        async function aiSummary() {
+            if (!aiContent.value.trim()) { notify('请先输入或读取正文', false); return; }
+            aiLoading.value = true;
+            try {
+                const data = await api('/api/ai/summarize', {
+                    method: 'POST', headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({ content: aiContent.value, limit: 120 }) });
+                aiResult.value = data.summary; aiResultLabel.value = '摘要';
+                aiProofErrors.value = [];
+                notify('摘要已生成');
+            } catch (e) { notify('摘要失败：' + e.message, false); }
+            finally { aiLoading.value = false; }
+        }
+        async function aiProofread() {
+            if (!aiContent.value.trim()) { notify('请先输入或读取正文', false); return; }
+            aiLoading.value = true;
+            try {
+                const data = await api('/api/ai/proofread', {
+                    method: 'POST', headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({ content: aiContent.value }) });
+                aiProofErrors.value = data.errors || [];
+                aiResult.value = data.fixed || ''; aiResultLabel.value = '校对结果（修正后全文）';
+                notify(aiProofErrors.value.length ? `发现 ${aiProofErrors.value.length} 处问题` : '未发现明显错别字');
+            } catch (e) { notify('校对失败：' + e.message, false); }
+            finally { aiLoading.value = false; }
+        }
+
+        // ===================== 跨平台同步 =====================
+        async function loadPlatforms() {
+            try { platformList.value = await api('/api/platform/list'); } catch (e) { /* ignore */ }
+        }
+        async function loadPlatformRecords() {
+            const q = platformArticleId.value ? '?article_id=' + platformArticleId.value : '';
+            try { platformRecords.value = await api('/api/platform/records' + q); } catch (e) { /* ignore */ }
+        }
+        async function doAdaptPlatform() {
+            if (!platformArticleId.value) { notify('请先选择图文', false); return; }
+            try {
+                const data = await api('/api/platform/adapt', {
+                    method: 'POST', headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({ article_id: platformArticleId.value, platform: platformKey.value }) });
+                platformContent.value = data.content;
+                notify('已生成「' + platformKey.value + '」适配内容');
+            } catch (e) { notify('适配失败：' + e.message, false); }
+        }
+        async function doSyncPlatform() {
+            if (!platformArticleId.value) { notify('请先选择图文', false); return; }
+            try {
+                const data = await api('/api/platform/sync', {
+                    method: 'POST', headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({ article_id: platformArticleId.value, platform: platformKey.value, webhook_url: webhookUrl.value }) });
+                platformContent.value = data.content || platformContent.value;
+                await loadPlatformRecords();
+                notify(data.message);
+            } catch (e) { notify('同步失败：' + e.message, false); }
+        }
+
         onMounted(async () => {
             await nextTick();
             initEditor();
             startAutoSave();
             loadArticles();
             loadConfig();
+            loadThemes();
         });
 
         onUnmounted(() => {
@@ -718,8 +1578,24 @@ createApp({
             currentMenu, menuTitle, saving, autoSaveTip, showScheduleDialog, showCropDialog,
             scheduleTime, cropPosition, articleList, publishList, materialList, recordStatus,
             statsBegin, statsEnd, statsResult, cfg, cfgStatus, msg, form, previewContent,
+            themes, themeKey, editMode, markdownText,
+            showTemplateDialog, showTemplateGuide, builtinThemes, tplFields, tplForm, tplJsonText, tplSampleHtml, tplPreviewStyle,
+            openTemplateDialog, openTemplateGuide, newTemplate, selectTemplate, saveTemplate, deleteTemplate, useSelectedTemplate,
+            importTemplatesJson, copyTemplateSchema, exportTemplatesJson,
+            showVersionDialog, versionList, selectedVersionId, versionDetail,
+            bundleId, bundleList, bundleForm,
+            rankingList, rankSort, bestTime,
+            aiTopic, aiContent, aiTitleList, aiResult, aiResultLabel, aiProofErrors, aiLoading,
+            platformArticleId, platformKey, webhookUrl, platformList, platformRecords, platformContent,
+            aiReadCurrent, useAiTitle, aiTitles, aiPolish, aiSummary, aiProofread,
+            loadPlatforms, loadPlatformRecords, doAdaptPlatform, doSyncPlatform,
             saveArticle, handleCoverUpload, openCropDialog, syncArticle, publishNow,
-            confirmSchedule, copyContent, loadArticles, editArticle, createNew, deleteArticle,
+            confirmSchedule, copyContent, applyTheme, optimizeFormat, convertMarkdown, exportHtml, onEditModeChange,
+            openVersionDialog, selectVersion, restoreSelectedVersion,
+            newBundle, loadBundles, loadBundle, addBundleItem, moveBundleItem,
+            dragBundleItem, dropBundleItem, saveBundle, syncBundle, publishBundle, onBundleCoverChange,
+            syncArticleStats, loadRanking, loadBestTime,
+            loadArticles, editArticle, createNew, deleteArticle,
             loadPublishList, loadMaterials, useCover, syncMaterials, loadStats, loadConfig,
             saveConfig, refreshToken
         };

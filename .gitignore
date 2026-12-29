@@ -19,6 +19,11 @@ __pycache__/
 venv/
 env/
 
+# 打包产物
+build/
+dist/
+*.spec.bak
+
 # 编辑器与系统
 .idea/
 .vscode/

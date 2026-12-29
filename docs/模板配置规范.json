@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local/wxpublish-template-spec/v1",
+  "title": "微信公众号排版自定义模板配置规范",
+  "description": "供 AI 生成自定义排版模板的 JSON 规范。可提交单个模板对象或模板数组到 POST /api/format/templates/import；未填写的样式项自动继承 base 指定的内置主题。",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "#/$defs/template" },
+    { "type": "array", "items": { "$ref": "#/$defs/template" }, "minItems": 1, "maxItems": 20 }
+  ],
+  "$defs": {
+    "cssDeclarations": {
+      "type": "string",
+      "description": "标准 CSS 内联样式声明，属性名与值用英文冒号分隔，多条用英文分号分隔并以分号结尾；禁止 class/id、@font-face、position:fixed、<style> 等公众号后台会过滤的内容。",
+      "pattern": "^[a-zA-Z0-9\\-#,.%\\s:;()/]+$",
+      "maxLength": 600,
+      "examples": ["font-size:15px;line-height:1.75;color:#3f3f3f;text-align:justify;"]
+    },
+    "template": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "name"],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+          "description": "唯一标识；不可与内置主题 simple/tech/literary/finance 重名",
+          "examples": ["weekly_blue", "minimal_note"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "模板显示名称",
+          "examples": ["蓝色周报"]
+        },
+        "desc": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "适用场景说明",
+          "examples": ["团队周报与项目复盘"]
+        },
+        "accent": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{3,8}$",
+          "description": "主题强调色（十六进制，用于界面标识）",
+          "default": "#333333",
+          "examples": ["#0958d9"]
+        },
+        "base": {
+          "type": "string",
+          "enum": ["simple", "tech", "literary", "finance"],
+          "description": "继承的内置基础主题；styles 中留空的项自动沿用该主题",
+          "default": "simple"
+        },
+        "styles": {
+          "type": "object",
+          "description": "CSS 样式项；键必须是下列固定键名，值为 CSS 内联声明；可只填写需要覆盖的项",
+          "additionalProperties": false,
+          "properties": {
+            "body": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "最外层 <section> 容器与整体基调：字号、行高、正文色、对齐、字间距"
+            },
+            "p": { "$ref": "#/$defs/cssDeclarations", "description": "段落：margin 间距、首行缩进" },
+            "h2": { "$ref": "#/$defs/cssDeclarations", "description": "标题（Markdown # / ##）：字号、颜色、边框或下划线" },
+            "h3": { "$ref": "#/$defs/cssDeclarations", "description": "小标题（Markdown ###）" },
+            "quote": { "$ref": "#/$defs/cssDeclarations", "description": "引用块 blockquote：左边框、背景、内边距" },
+            "img": { "$ref": "#/$defs/cssDeclarations", "description": "图片：居中、最大宽度、圆角" },
+            "hr": { "$ref": "#/$defs/cssDeclarations", "description": "分割线" },
+            "code": { "$ref": "#/$defs/cssDeclarations", "description": "行内代码" },
+            "pre": { "$ref": "#/$defs/cssDeclarations", "description": "代码块" },
+            "accent": {
+              "type": "string",
+              "description": "强调色（等同顶层 accent，二选一即可）",
+              "pattern": "^#[0-9a-fA-F]{3,8}$"
+            }
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "key": "weekly_blue",
+      "name": "蓝色周报",
+      "desc": "团队周报与项目复盘，清爽蓝调",
+      "accent": "#0958d9",
+      "base": "tech",
+      "styles": {
+        "body": "font-size:15px;line-height:1.8;color:#2c3e50;text-align:justify;letter-spacing:.3px;",
+        "h2": "font-size:18px;font-weight:bold;color:#0958d9;line-height:1.5;margin:1.8em 0 .8em;padding-left:10px;border-left:4px solid #0958d9;",
+        "quote": "margin:1.2em 0;padding:10px 14px;border-left:4px solid #69b1ff;background:#f0f7ff;color:#4b5563;",
+        "img": "max-width:100%;display:block;margin:14px auto;"
+      }
+    },
+    {
+      "key": "warm_essay",
+      "name": "暖色随笔",
+      "desc": "散文与生活记录",
+      "accent": "#8c6d52",
+      "base": "literary",
+      "styles": {
+        "body": "font-size:15px;line-height:2;color:#4a423c;text-align:justify;letter-spacing:1px;",
+        "p": "margin:0 0 1.6em;",
+        "h2": "font-size:18px;font-weight:bold;color:#8c6d52;margin:2em 0 .9em;text-align:center;letter-spacing:2px;",
+        "quote": "margin:1.4em 0;padding:12px 18px;border-left:2px solid #c9a98c;background:#fbf7f2;color:#7a6a5c;font-style:italic;"
+      }
+    }
+  ]
+}
