@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人精品版 · 微信公众号发布工具</title>
+    <link rel="stylesheet" href="https://unpkg.com/element-plus@2.9.1/dist/index.css">
+    <link rel="stylesheet" href="https://unpkg.com/@wangeditor/editor@5.1.23/dist/css/style.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body, #app { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; color: #222; }
+
+        .layout { display: flex; height: 100vh; }
+        .sidebar { width: 210px; flex-shrink: 0; background: #001529; color: #fff; padding: 20px 0; }
+        .sidebar h2 { text-align: center; font-size: 18px; margin-bottom: 28px; color: #fff; letter-spacing: 1px; }
+        .menu-item { padding: 14px 24px; cursor: pointer; transition: .2s; font-size: 14px; }
+        .menu-item:hover, .menu-item.active { background: #1890ff; }
+        .sidebar-footer { position: absolute; bottom: 16px; left: 0; right: 0; text-align: center; font-size: 11px; color: #6688aa; }
+
+        .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .header { min-height: 60px; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; gap: 10px; padding: 8px 24px; background: #fff; flex-wrap: wrap; }
+        .content { flex: 1; overflow: auto; padding: 20px; background: #f5f7fa; }
+
+        .editor-layout { display: flex; gap: 20px; height: calc(100vh - 140px); min-height: 600px; }
+        .editor-panel { flex: 1; min-width: 0; background: #fff; border-radius: 8px; padding: 20px; display: flex; flex-direction: column; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+        .preview-panel { width: 375px; flex-shrink: 0; background: #fff; border-radius: 8px; padding: 15px 18px; overflow-y: auto; border: 1px solid #e8e8e8; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+
+        .phone-header { text-align: center; font-size: 13px; color: #999; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #eee; }
+        .phone-title { font-size: 20px; font-weight: bold; margin-bottom: 10px; line-height: 1.4; color: #191919; }
+        .phone-meta { font-size: 12px; color: #999; margin-bottom: 18px; }
+        .phone-cover { width: 100%; display: block; margin-bottom: 16px; border-radius: 4px; }
+        .phone-caption { text-align: center; font-size: 12px; color: #999; margin: -8px 0 16px; }
+
+        /* 公众号行业标准正文排版 */
+        .phone-content { font-size: 15px; line-height: 1.75; color: #3f3f3f; text-align: justify; word-break: break-word; }
+        .phone-content p { margin-bottom: 1.5em; }
+        .phone-content h1, .phone-content h2, .phone-content h3 { font-size: 18px; margin: 1.8em 0 0.8em; font-weight: bold; color: #191919; line-height: 1.5; }
+        .phone-content img { max-width: 100%; display: block; margin: 12px auto; border-radius: 4px; }
+        .phone-content blockquote { border-left: 4px solid #1890ff; padding: 10px 12px; color: #666; margin: 1.2em 0; background: #f9f9f9; }
+        .phone-content a { color: #576b95; text-decoration: none; }
+        .phone-content ul, .phone-content ol { padding-left: 1.5em; margin-bottom: 1.5em; }
+        .phone-content li { margin-bottom: .4em; }
+        .phone-content hr { border: none; border-top: 1px solid #eee; margin: 1.5em 0; }
+
+        .form-row { margin-bottom: 14px; }
+        .form-row label { display: block; margin-bottom: 6px; font-weight: 500; color: #333; font-size: 14px; }
+        #toolbar-container { border: 1px solid #e8e8e8; border-bottom: none; border-radius: 4px 4px 0 0; }
+        #editor-container { flex: 1; min-height: 260px; border: 1px solid #e8e8e8; border-radius: 0 0 4px 4px; overflow-y: auto; }
+        .editor-fallback { padding: 12px; min-height: 260px; outline: none; font-size: 15px; line-height: 1.75; color: #3f3f3f; }
+        .editor-fallback:empty::before { content: attr(data-placeholder); color: #aaa; pointer-events: none; }
+        .editor-fallback img { max-width: 100%; display: block; margin: 12px auto; }
+        .fallback-toolbar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; flex-wrap: wrap; }
+        .fallback-toolbar button { border: 1px solid #dcdfe6; background: #fff; border-radius: 3px; padding: 3px 9px; cursor: pointer; font-size: 13px; color: #333; }
+        .fallback-toolbar button:hover { border-color: #1890ff; color: #1890ff; }
+        .fallback-tip { margin-left: auto; color: #999; font-size: 12px; }
+
+        .cover-box { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+        .cover-preview-wrap { width: 120px; height: 68px; border-radius: 4px; overflow: hidden; border: 1px solid #e8e8e8; background: #fafafa; display: flex; align-items: center; justify-content: center; color: #bbb; font-size: 12px; flex-shrink: 0; }
+        .cover-preview-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        .card { background: #fff; border-radius: 8px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+        .article-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+        .article-item { padding: 15px; background: #fff; border-radius: 6px; cursor: pointer; border: 1px solid #e8e8e8; transition: .2s; }
+        .article-item:hover { border-color: #1890ff; box-shadow: 0 2px 8px rgba(24,144,255,.12); }
+        .article-item .title { font-size: 15px; font-weight: 500; margin-bottom: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .article-item .meta { font-size: 12px; color: #999; display: flex; justify-content: space-between; align-items: center; }
+        .status-tag { padding: 2px 6px; border-radius: 3px; font-size: 12px; }
+        .status-0 { background: #e6f7ff; color: #1890ff; }
+        .status-1 { background: #f6ffed; color: #52c41a; }
+        .status-2 { background: #fff7e6; color: #fa8c16; }
+        .hint { color: #999; font-size: 12px; margin-top: 6px; }
+        .hidden { display: none; }
+        #msg { position: fixed; right: 20px; bottom: 20px; max-width: 420px; z-index: 3000; }
+    </style>
+</head>
+<body>
+<div id="app">
+    <div class="layout">
+        <div class="sidebar">
+            <h2>公众号发布</h2>
+            <div class="menu-item" :class="{active: currentMenu === 'edit'}" @click="currentMenu = 'edit'">图文编辑</div>
+            <div class="menu-item" :class="{active: currentMenu === 'list'}" @click="currentMenu = 'list'; loadArticles()">图文列表</div>
+            <div class="menu-item" :class="{active: currentMenu === 'publish'}" @click="currentMenu = 'publish'; loadPublishList()">发布记录</div>
+            <div class="menu-item" :class="{active: currentMenu === 'materials'}" @click="currentMenu = 'materials'; loadMaterials()">素材库</div>
+            <div class="menu-item" :class="{active: currentMenu === 'stats'}" @click="currentMenu = 'stats'">基础数据</div>
+            <div class="menu-item" :class="{active: currentMenu === 'config'}" @click="currentMenu = 'config'; loadConfig()">账号配置</div>
+            <div class="sidebar-footer">个人精品版 v2</div>
+        </div>
+
+        <div class="main">
+            <div class="header" v-if="currentMenu === 'edit'">
+                <el-button type="primary" @click="saveArticle" :loading="saving">保存草稿</el-button>
+                <el-button @click="syncArticle">同步到微信素材</el-button>
+                <el-button type="success" @click="publishNow">立即发布</el-button>
+                <el-button @click="showScheduleDialog = true">定时发布</el-button>
+                <el-button type="info" @click="copyContent">一键复制排版</el-button>
+                <el-button @click="createNew">新建</el-button>
+                <el-button type="danger" plain @click="deleteArticle" :disabled="!form.id">删除</el-button>
+                <span style="margin-left:auto;color:#999;font-size:13px;">{{ autoSaveTip }}</span>
+            </div>
+            <div class="header" v-else>
+                <span style="font-size:16px;font-weight:600;">{{ menuTitle }}</span>
+                <span style="margin-left:auto;color:#999;font-size:13px;">个人精品版 · 双模式发布</span>
+            </div>
+
+            <div class="content">
+                <!-- 图文编辑：左编辑 / 右实时手机预览 -->
+                <div v-if="currentMenu === 'edit'" class="editor-layout">
+                    <div class="editor-panel">
+                        <div class="form-row">
+                            <label>标题</label>
+                            <el-input v-model="form.title" placeholder="请输入图文标题" size="large"></el-input>
+                        </div>
+                        <div style="display:flex;gap:15px;margin-bottom:14px;">
+                            <div class="form-row" style="flex:1;">
+                                <label>作者</label>
+                                <el-input v-model="form.author" placeholder="作者名"></el-input>
+                            </div>
+                            <div class="form-row" style="flex:2;">
+                                <label>封面图（自动裁剪预览，适配公众号 2.35:1）</label>
+                                <div class="cover-box">
+                                    <el-upload :action="'/api/material/cover'" :on-success="handleCoverUpload"
+                                               :show-file-list="false" accept="image/*">
+                                        <el-button size="small">上传封面图</el-button>
+                                    </el-upload>
+                                    <div class="cover-preview-wrap" @click="openCropDialog" style="cursor:pointer;"
+                                         :title="form.cover_url ? '点击调整裁剪位置' : '上传后可调整裁剪位置'">
+                                        <img v-if="form.cover_url" :src="form.cover_url"
+                                             :style="{objectPosition: cropPosition + '% 50%'}">
+                                        <span v-else>未上传</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <label>摘要（不填自动截取正文前 120 字）</label>
+                            <el-input v-model="form.digest" type="textarea" :rows="2" placeholder="图文摘要"></el-input>
+                        </div>
+                        <div style="margin-bottom:8px;"><label style="display:block;font-weight:500;color:#333;font-size:14px;">正文内容</label></div>
+                        <div id="toolbar-container"></div>
+                        <div id="editor-container"></div>
+                        <div class="hint">编辑器内插入图片会自动上传微信永久素材；正文排版已按公众号规范预设，可一键复制格式。</div>
+                    </div>
+
+                    <!-- 手机实时预览 -->
+                    <div class="preview-panel">
+                        <div class="phone-header">手机预览 · 实时同步</div>
+                        <div class="phone-title">{{ form.title || '无标题' }}</div>
+                        <div class="phone-meta">{{ form.author || '作者' }} · 刚刚</div>
+                        <img v-if="form.cover_url" class="phone-cover" :src="form.cover_url"
+                             :style="{objectFit:'cover', height:'190px', objectPosition: cropPosition + '% 50%'}">
+                        <div v-if="form.cover_url" class="phone-caption">封面预览（点击左侧封面图可调整裁剪）</div>
+                        <div class="phone-content" v-html="previewContent"></div>
+                    </div>
+                </div>
+
+                <!-- 图文列表 -->
+                <div v-if="currentMenu === 'list'" class="card">
+                    <div style="margin-bottom:15px;">
+                        <el-button type="primary" @click="createNew">新建图文</el-button>
+                    </div>
+                    <div class="article-list">
+                        <div v-for="item in articleList" :key="item.id" class="article-item" @click="editArticle(item.id)">
+                            <div class="title">#{{ item.id }} {{ item.title || '(无标题)' }}</div>
+                            <div class="meta">
+                                <span>{{ item.update_time }}</span>
+                                <span class="status-tag" :class="'status-'+item.status">{{ ['草稿','已同步','已发布'][item.status] }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div v-if="!articleList.length" class="hint">暂无图文，点击「新建图文」开始创作</div>
+                </div>
+
+                <!-- 发布记录 -->
+                <div v-if="currentMenu === 'publish'" class="card">
+                    <div style="margin-bottom:15px;">
+                        <el-button @click="loadPublishList">刷新记录</el-button>
+                        <el-select v-model="recordStatus" placeholder="全部状态" clearable style="width:160px;margin-left:10px;" @change="loadPublishList">
+                            <el-option label="待执行" :value="0"></el-option>
+                            <el-option label="成功" :value="1"></el-option>
+                            <el-option label="失败" :value="2"></el-option>
+                        </el-select>
+                    </div>
+                    <el-table :data="publishList" border style="width:100%;">
+                        <el-table-column prop="id" label="ID" width="70"></el-table-column>
+                        <el-table-column prop="article_title" label="图文标题" min-width="180"></el-table-column>
+                        <el-table-column prop="plan_time" label="计划时间" width="165"></el-table-column>
+                        <el-table-column prop="actual_time" label="实际时间" width="165"></el-table-column>
+                        <el-table-column label="状态" width="90">
+                            <template #default="scope">
+                                <el-tag :type="scope.row.status === 1 ? 'success' : scope.row.status === 2 ? 'danger' : 'info'" size="small">
+                                    {{ ['待执行','成功','失败'][scope.row.status] }}
+                                </el-tag>
+                            </template>
+                        </el-table-column>
+                        <el-table-column prop="retry_count" label="重试" width="70"></el-table-column>
+                        <el-table-column prop="wx_msg_id" label="msg_id" width="120"></el-table-column>
+                        <el-table-column prop="fail_reason" label="备注" min-width="220"></el-table-column>
+                    </el-table>
+                </div>
+
+                <!-- 素材库 -->
+                <div v-if="currentMenu === 'materials'" class="card">
+                    <div style="margin-bottom:15px;">
+                        <el-button type="primary" @click="syncMaterials">从微信同步素材列表</el-button>
+                        <el-button style="margin-left:10px;" @click="loadMaterials">刷新本地列表</el-button>
+                    </div>
+                    <el-table :data="materialList" border style="width:100%;">
+                        <el-table-column prop="media_id" label="media_id" min-width="200"></el-table-column>
+                        <el-table-column prop="name" label="名称" min-width="140"></el-table-column>
+                        <el-table-column label="URL" min-width="220">
+                            <template #default="scope">
+                                <a v-if="scope.row.url" :href="scope.row.url" target="_blank">{{ scope.row.url }}</a>
+                                <span v-else>-</span>
+                            </template>
+                        </el-table-column>
+                        <el-table-column label="操作" width="110">
+                            <template #default="scope">
+                                <el-button size="small" @click="useCover(scope.row.media_id, scope.row.url)">设为封面</el-button>
+                            </template>
+                        </el-table-column>
+                    </el-table>
+                </div>
+
+                <!-- 基础数据 -->
+                <div v-if="currentMenu === 'stats'" class="card">
+                    <div style="display:flex;gap:12px;align-items:center;margin-bottom:15px;flex-wrap:wrap;">
+                        <span>开始日期</span><el-date-picker v-model="statsBegin" type="date" value-format="YYYY-MM-DD" style="width:170px;"></el-date-picker>
+                        <span>结束日期</span><el-date-picker v-model="statsEnd" type="date" value-format="YYYY-MM-DD" style="width:170px;"></el-date-picker>
+                        <el-button type="primary" @click="loadStats">拉取数据</el-button>
+                    </div>
+                    <pre style="background:#f9fafb;padding:12px;border-radius:4px;overflow:auto;max-height:500px;">{{ statsResult }}</pre>
+                </div>
+
+                <!-- 账号配置 -->
+                <div v-if="currentMenu === 'config'" class="card" style="max-width:600px;">
+                    <div class="form-row"><label>AppID</label><el-input v-model="cfg.app_id" placeholder="公众号 AppID"></el-input></div>
+                    <div class="form-row"><label>AppSecret</label><el-input v-model="cfg.app_secret" type="password" show-password placeholder="留空表示不修改已保存密钥"></el-input></div>
+                    <div class="hint" id="cfg-status">{{ cfgStatus }}</div>
+                    <div style="margin-top:16px;">
+                        <el-button type="primary" @click="saveConfig">保存配置</el-button>
+                        <el-button style="margin-left:10px;" @click="refreshToken">刷新 access_token</el-button>
+                    </div>
+                    <div class="hint" style="margin-top:12px;">也可在根目录 .env 填写 WECHAT_APP_ID / WECHAT_APP_SECRET；AppSecret 加密存储，不返回明文。</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 定时发布弹窗 -->
+    <el-dialog v-model="showScheduleDialog" title="设置定时发布" width="420px">
+        <el-form label-width="80px">
+            <el-form-item label="发布时间">
+                <el-date-picker v-model="scheduleTime" type="datetime" placeholder="选择发布时间"
+                                format="YYYY-MM-DD HH:mm:ss" value-format="YYYY-MM-DD HH:mm:ss" style="width:100%;"></el-date-picker>
+            </el-form-item>
+        </el-form>
+        <div class="hint" style="padding-left:80px;">任务持久化到 SQLite，重启自动恢复；错过 1 小时内自动补跑，失败自动重试 2 次。</div>
+        <template #footer>
+            <el-button @click="showScheduleDialog = false">取消</el-button>
+            <el-button type="primary" @click="confirmSchedule">确认创建</el-button>
+        </template>
+    </el-dialog>
+
+    <!-- 封面裁剪位置调整 -->
+    <el-dialog v-model="showCropDialog" title="调整封面裁剪位置" width="460px">
+        <div style="width:100%;height:200px;overflow:hidden;border-radius:6px;background:#fafafa;">
+            <img v-if="form.cover_url" :src="form.cover_url" style="width:100%;height:100%;object-fit:cover;"
+                 :style="{objectPosition: cropPosition + '% 50%'}">
+        </div>
+        <div style="margin-top:16px;">
+            <span style="font-size:13px;color:#666;">水平位置</span>
+            <el-slider v-model="cropPosition" :min="0" :max="100"></el-slider>
+        </div>
+        <template #footer>
+            <el-button type="primary" @click="showCropDialog = false">完成</el-button>
+        </template>
+    </el-dialog>
+
+    <div id="msg"><el-alert v-if="msg.text" :title="msg.text" :type="msg.ok ? 'success' : 'error'" show-icon closable @close="msg.text = ''"></el-alert></div>
+</div>
+
+<script src="https://unpkg.com/vue@3.5.13/dist/vue.global.js"></script>
+<script src="https://unpkg.com/element-plus@2.9.1/dist/index.full.js"></script>
+<script src="https://unpkg.com/@wangeditor/editor@5.1.23/dist/index.js"></script>
+<script>
+const { createApp, ref, reactive, computed, watch, nextTick, onMounted, onUnmounted } = Vue;
+const { ElMessage } = ElementPlus;
+const wangEditor = window.wangEditor;
+
+createApp({
+    setup() {
+        const menuTitles = {
+            list: '图文列表', publish: '发布记录', materials: '素材库', stats: '基础数据', config: '账号配置'
+        };
+        const currentMenu = ref('edit');
+        const saving = ref(false);
+        const autoSaveTip = ref('');
+        const showScheduleDialog = ref(false);
+        const showCropDialog = ref(false);
+        const scheduleTime = ref('');
+        const cropPosition = ref(50);
+        const articleList = ref([]);
+        const publishList = ref([]);
+        const materialList = ref([]);
+        const recordStatus = ref('');
+        const statsBegin = ref('');
+        const statsEnd = ref('');
+        const statsResult = ref('点击「拉取数据」获取微信基础数据');
+        const cfg = reactive({ app_id: '', app_secret: '' });
+        const cfgStatus = ref('');
+        const msg = reactive({ text: '', ok: true });
+
+        const form = reactive({
+            id: null, title: '', author: '', digest: '', content: '',
+            cover_media_id: '', cover_url: '', wx_media_id: '', status: 0
+        });
+
+        let editor = null;
+        let autoSaveTimer = null;
+
+        const menuTitle = computed(() => menuTitles[currentMenu.value] || '');
+        const previewContent = computed(() => form.content || '<p>开始编辑你的图文内容...</p>');
+
+        function notify(text, ok = true) {
+            ElMessage({ message: text, type: ok ? 'success' : 'error', duration: 4000 });
+            msg.text = text; msg.ok = ok;
+        }
+
+        async function api(url, options = {}) {
+            const res = await fetch(url, options);
+            let data;
+            try { data = await res.json(); } catch (e) { data = {}; }
+            if (!res.ok) {
+                const detail = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail || data);
+                throw new Error(detail);
+            }
+            return data;
+        }
+
+        // 简易富文本降级编辑器：CDN 不可用或 wangEditor 初始化异常时仍能正常录入正文
+        function initFallbackEditor(reason) {
+            const box = document.getElementById('editor-container');
+            const bar = document.getElementById('toolbar-container');
+            if (!box || !bar) return;
+            box.className = 'editor-fallback';
+            box.contentEditable = 'true';
+            box.setAttribute('data-placeholder', '开始编辑公众号图文...');
+            box.innerHTML = form.content || '';
+            box.addEventListener('input', () => { form.content = box.innerHTML; });
+            bar.innerHTML =
+                '<div class="fallback-toolbar">' +
+                '<button type="button" data-cmd="bold"><b>B</b></button>' +
+                '<button type="button" data-cmd="italic"><i>I</i></button>' +
+                '<button type="button" data-cmd="underline"><u>U</u></button>' +
+                '<button type="button" data-cmd="formatBlock" data-val="h2">小标题</button>' +
+                '<button type="button" data-cmd="formatBlock" data-val="p">正文</button>' +
+                '<button type="button" data-cmd="insertUnorderedList">列表</button>' +
+                '<button type="button" data-cmd="formatBlock" data-val="blockquote">引用</button>' +
+                '<button type="button" data-act="image">插入图片</button>' +
+                '<span class="fallback-tip">简易编辑模式' + (reason ? '（' + reason + '）' : '') + '</span>' +
+                '</div>' +
+                '<input type="file" accept="image/*" class="hidden fallback-image-input">';
+            bar.addEventListener('click', (e) => {
+                const btn = e.target.closest('button');
+                if (!btn) return;
+                e.preventDefault();
+                box.focus();
+                if (btn.dataset.act === 'image') {
+                    bar.querySelector('.fallback-image-input').click();
+                    return;
+                }
+                document.execCommand(btn.dataset.cmd, false, btn.dataset.val || null);
+                form.content = box.innerHTML;
+            });
+            const imgInput = bar.querySelector('.fallback-image-input');
+            imgInput.addEventListener('change', async () => {
+                const file = imgInput.files && imgInput.files[0];
+                if (!file) return;
+                const fd = new FormData();
+                fd.append('file', file);
+                if (form.id) fd.append('article_id', String(form.id));
+                try {
+                    const res = await api('/api/material/upload_image', { method: 'POST', body: fd });
+                    document.execCommand('insertImage', false, res.url || '');
+                    form.content = box.innerHTML;
+                } catch (err) {
+                    notify('图片上传失败：' + err.message, false);
+                }
+                imgInput.value = '';
+            });
+            editor = {
+                getHtml: () => box.innerHTML,
+                setHtml: (html) => { box.innerHTML = html || ''; form.content = box.innerHTML; },
+                destroy: () => {}
+            };
+        }
+
+        // 初始化 wangEditor 5：图片上传微信永久素材；任何异常都降级为可编辑模式，保证正文可录入
+        function initEditor() {
+            const box = document.getElementById('editor-container');
+            if (!box) return;
+            if (editor) {
+                try { editor.destroy(); } catch (e) {}
+                editor = null;
+            }
+            if (wangEditor && wangEditor.createEditor && wangEditor.createToolbar) {
+                try {
+                    box.innerHTML = '';
+                    editor = wangEditor.createEditor({
+                        selector: '#editor-container',
+                        html: form.content || '',
+                        config: {
+                            placeholder: '开始编辑公众号图文...',
+                            MENU_CONF: {
+                                uploadImage: {
+                                    server: '/api/material/upload_image',
+                                    fieldName: 'file',
+                                    customParams: () => ({ article_id: form.id || '' }),
+                                    formatUrl: (res) => res.url || '',
+                                    onError: (err) => notify('图片上传失败：' + (err.message || err), false)
+                                }
+                            },
+                            onChange(ed) { form.content = ed.getHtml(); }
+                        }
+                    });
+                    wangEditor.createToolbar({
+                        editor,
+                        selector: '#toolbar-container',
+                        config: {
+                            toolbarKeys: [
+                                'headerSelect', 'bold', 'italic', 'underline', 'color', 'bgColor',
+                                '|', 'justifyLeft', 'justifyCenter', 'justifyRight', 'justifyJustify',
+                                '|', 'lineHeight', 'quote', 'bulletedList', 'numberedList',
+                                '|', 'insertImage', 'insertLink', 'divider',
+                                '|', 'undo', 'redo', 'clearStyle', 'fullScreen'
+                            ]
+                        }
+                    });
+                    return;
+                } catch (e) {
+                    editor = null;
+                    console.warn('wangEditor 初始化失败，切换简易编辑模式：', e);
+                }
+            }
+            initFallbackEditor(wangEditor ? '编辑器加载异常' : 'CDN 不可用');
+        }
+
+        function getPayload() {
+            return {
+                title: form.title.trim(),
+                author: form.author.trim(),
+                digest: form.digest.trim(),
+                content: editor ? editor.getHtml() : form.content,
+                cover_media_id: form.cover_media_id || '',
+                cover_url: form.cover_url || ''
+            };
+        }
+
+        async function saveArticle(silent = false) {
+            saving.value = true;
+            try {
+                const payload = getPayload();
+                form.content = payload.content;
+                const data = form.id
+                    ? await api('/api/article/' + form.id, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) })
+                    : await api('/api/article/save', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+                form.id = data.id;
+                form.wx_media_id = '';
+                form.status = 0;
+                autoSaveTip.value = '已自动保存 ' + new Date().toLocaleTimeString();
+                if (!silent) notify('保存成功，ID: ' + data.id);
+                return true;
+            } catch (e) {
+                if (!silent) notify('保存失败：' + e.message, false);
+                return false;
+            } finally {
+                saving.value = false;
+            }
+        }
+
+        function startAutoSave() {
+            autoSaveTimer = setInterval(async () => {
+                if (currentMenu.value === 'edit' && (form.title || form.content)) {
+                    const ok = await saveArticle(true);
+                    if (!ok) autoSaveTip.value = '自动保存失败，请手动保存';
+                    await loadArticles();
+                }
+            }, 30000);
+        }
+
+        function handleCoverUpload(res) {
+            form.cover_media_id = res.media_id;
+            form.cover_url = res.url;
+            notify('封面上传成功');
+        }
+
+        function openCropDialog() {
+            if (form.cover_url) showCropDialog.value = true;
+        }
+
+        async function requireSaved(needSync) {
+            if (!form.id && !await saveArticle(true)) return false;
+            if (needSync) {
+                const a = await api('/api/article/' + form.id);
+                if (!a.wx_media_id) {
+                    notify('请先点「同步到微信素材」再发布', false);
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        async function syncArticle() {
+            try {
+                if (!await requireSaved(false)) return;
+                const data = await api('/api/article/sync/' + form.id, { method: 'POST' });
+                form.wx_media_id = data.media_id;
+                form.status = 1;
+                await loadArticles();
+                notify('同步到微信素材库成功');
+            } catch (e) { notify('同步失败：' + e.message, false); }
+        }
+
+        async function publishNow() {
+            try {
+                if (!await requireSaved(true)) return;
+                const data = await api('/api/publish/now/' + form.id, { method: 'POST' });
+                form.status = 2;
+                await loadArticles();
+                notify('发布成功，msg_id: ' + data.wx_msg_id);
+            } catch (e) { notify('发布失败：' + e.message, false); }
+        }
+
+        async function confirmSchedule() {
+            if (!await requireSaved(true)) return;
+            if (!scheduleTime.value) { notify('请选择发布时间', false); return; }
+            const fd = new FormData();
+            fd.append('article_id', form.id);
+            fd.append('plan_time', scheduleTime.value);
+            try {
+                const data = await api('/api/publish/schedule', { method: 'POST', body: fd });
+                showScheduleDialog.value = false;
+                notify('定时任务创建成功，任务 ID: ' + data.task_id);
+            } catch (e) { notify('创建失败：' + e.message, false); }
+        }
+
+        // 一键复制公众号排版（含内联样式，粘贴样式零失真）
+        async function copyContent() {
+            const preview = document.querySelector('.phone-content');
+            if (!preview) return;
+            const clone = preview.cloneNode(true);
+            // 将正文排版样式内联到每个元素，确保复制到公众号后台不丢失
+            const styleMap = {
+                'FONT-SIZE': '15px', 'LINE-HEIGHT': '1.75', 'COLOR': '#3f3f3f',
+                'TEXT-ALIGN': 'justify', 'MARGIN-BOTTOM': '1.5em'
+            };
+            const applyInline = (node) => {
+                if (node.nodeType !== 1) return;
+                const tag = node.tagName.toUpperCase();
+                const cs = window.getComputedStyle(node);
+                node.style.fontSize = cs.fontSize;
+                node.style.lineHeight = cs.lineHeight;
+                node.style.color = cs.color;
+                node.style.textAlign = cs.textAlign;
+                if (tag === 'P') node.style.marginBottom = '1.5em';
+                if (tag === 'IMG') { node.style.maxWidth = '100%'; node.style.display = 'block'; node.style.margin = '12px auto'; }
+                if (tag === 'H1' || tag === 'H2' || tag === 'H3') { node.style.fontSize = '18px'; node.style.margin = '1.8em 0 0.8em'; node.style.fontWeight = 'bold'; }
+                if (tag === 'BLOCKQUOTE') { node.style.borderLeft = '4px solid #1890ff'; node.style.padding = '10px 12px'; node.style.background = '#f9f9f9'; }
+                node.childNodes.forEach(applyInline);
+            };
+            applyInline(clone);
+            const holder = document.createElement('div');
+            holder.style.position = 'fixed'; holder.style.left = '-9999px';
+            holder.appendChild(clone);
+            document.body.appendChild(holder);
+            try {
+                const range = document.createRange();
+                range.selectNodeContents(holder);
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(range);
+                const ok = navigator.clipboard && navigator.clipboard.write
+                    ? await navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([clone.outerHTML], {type:'text/html'})})]).then(() => true).catch(() => false)
+                    : false;
+                if (!ok) document.execCommand('copy');
+                sel.removeAllRanges();
+                notify('排版已复制，直接粘贴到公众号后台即可');
+            } catch (e) {
+                notify('复制失败，请手动选中预览内容复制', false);
+            } finally {
+                document.body.removeChild(holder);
+            }
+        }
+
+        async function loadArticles() {
+            try { articleList.value = await api('/api/article/list'); } catch (e) { /* ignore */ }
+        }
+
+        async function editArticle(id) {
+            try {
+                const a = await api('/api/article/' + id);
+                Object.assign(form, a);
+                currentMenu.value = 'edit';
+                await nextTick();
+                if (editor) editor.setHtml(a.content || '');
+            } catch (e) { notify('加载图文失败：' + e.message, false); }
+        }
+
+        async function createNew() {
+            Object.assign(form, { id: null, title: '', author: '', digest: '', content: '',
+                cover_media_id: '', cover_url: '', wx_media_id: '', status: 0 });
+            autoSaveTip.value = '';
+            currentMenu.value = 'edit';
+            await nextTick();
+            if (editor) editor.setHtml('');
+        }
+
+        async function deleteArticle() {
+            if (!form.id) return;
+            if (!confirm('确认删除当前图文及其发布记录？')) return;
+            try {
+                await api('/api/article/' + form.id, { method: 'DELETE' });
+                createNew();
+                await loadArticles();
+                notify('已删除');
+            } catch (e) { notify('删除失败：' + e.message, false); }
+        }
+
+        async function loadPublishList() {
+            try {
+                const qs = recordStatus.value !== '' ? '?status=' + recordStatus.value : '';
+                publishList.value = await api('/api/publish/list' + qs);
+            } catch (e) { notify('加载发布记录失败：' + e.message, false); }
+        }
+
+        async function loadMaterials() {
+            try { materialList.value = await api('/api/material/list'); }
+            catch (e) { notify('加载素材失败：' + e.message, false); }
+        }
+
+        function useCover(mediaId, url) {
+            form.cover_media_id = mediaId; form.cover_url = url;
+            currentMenu.value = 'edit';
+            notify('已设为当前图文封面');
+        }
+
+        async function syncMaterials() {
+            try {
+                const data = await api('/api/material/sync?media_type=image', { method: 'POST' });
+                notify(`同步完成，共 ${data.synced} 条素材`);
+                await loadMaterials();
+            } catch (e) { notify('同步素材失败：' + e.message, false); }
+        }
+
+        async function loadStats() {
+            try {
+                const qs = new URLSearchParams();
+                if (statsBegin.value) qs.set('begin_date', statsBegin.value);
+                if (statsEnd.value) qs.set('end_date', statsEnd.value);
+                const data = await api('/api/stats/summary' + (qs.toString() ? '?' + qs : ''));
+                statsResult.value = JSON.stringify(data, null, 2);
+            } catch (e) { notify('拉取基础数据失败：' + e.message, false); }
+        }
+
+        async function loadConfig() {
+            try {
+                const data = await api('/api/config');
+                cfg.app_id = data.app_id || '';
+                cfgStatus.value = `已配置：${data.configured ? '是' : '否'} · 密钥来源：${data.secret_source} · token 有效：${data.token_valid ? '是' : '否'}` +
+                    (data.token_expires_at ? ` · 过期时间：${data.token_expires_at}` : '');
+            } catch (e) { notify('加载配置失败：' + e.message, false); }
+        }
+
+        async function saveConfig() {
+            try {
+                const payload = { app_id: cfg.app_id.trim() };
+                if (cfg.app_secret.trim()) payload.app_secret = cfg.app_secret.trim();
+                await api('/api/config', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+                cfg.app_secret = '';
+                await loadConfig();
+                notify('配置已保存');
+            } catch (e) { notify('保存配置失败：' + e.message, false); }
+        }
+
+        async function refreshToken() {
+            try {
+                await api('/api/config/refresh_token', { method: 'POST' });
+                await loadConfig();
+                notify('access_token 已刷新');
+            } catch (e) { notify('刷新失败：' + e.message, false); }
+        }
+
+        watch(currentMenu, async (menu) => {
+            if (menu === 'edit') {
+                await nextTick();
+                if (!editor || !document.getElementById('editor-container') ||
+                    !document.querySelector('#editor-container [contenteditable="true"]')) {
+                    initEditor();
+                }
+            }
+        });
+
+        onMounted(async () => {
+            await nextTick();
+            initEditor();
+            startAutoSave();
+            loadArticles();
+            loadConfig();
+        });
+
+        onUnmounted(() => {
+            if (autoSaveTimer) clearInterval(autoSaveTimer);
+            if (editor && editor.destroy) editor.destroy();
+        });
+
+        return {
+            currentMenu, menuTitle, saving, autoSaveTip, showScheduleDialog, showCropDialog,
+            scheduleTime, cropPosition, articleList, publishList, materialList, recordStatus,
+            statsBegin, statsEnd, statsResult, cfg, cfgStatus, msg, form, previewContent,
+            saveArticle, handleCoverUpload, openCropDialog, syncArticle, publishNow,
+            confirmSchedule, copyContent, loadArticles, editArticle, createNew, deleteArticle,
+            loadPublishList, loadMaterials, useCover, syncMaterials, loadStats, loadConfig,
+            saveConfig, refreshToken
+        };
+    }
+}).use(ElementPlus).mount('#app');
+</script>
+</body>
+</html>
