@@ -1147,7 +1147,7 @@
                         </el-form>
                     </div>
                 </div>
-                <div class="section-label" style="margin-top:10px;">样式实时预览 <span style="font-weight:400;color:var(--c-text-4);">（标题 / 强调 / 链接 / 列表 / 引用 / 图注 / 代码 / 表格）</span></div>
+                <div class="section-label" style="margin-top:10px;">样式实时预览 <span style="font-weight:400;color:var(--c-text-4);">（标题 / 行内强调 / 链接 / 嵌套列表 / 引用 / 图片 / 代码 / 表格 / 卡片）</span></div>
                 <div class="phone-content tpl-preview" :style="tplPreviewStyle" v-html="tplSampleHtml"></div>
                 <div class="json-import">
                     <div class="json-import-head">
@@ -1173,20 +1173,19 @@
             <h3>1. 基本用法</h3>
             <p>点击编辑区「自定义模板」→「新建模板」，填写模板 Key、名称、选择继承的基础主题，再按需覆盖 CSS 样式项即可保存。保存后在编辑区主题下拉框选择该模板，点「一键排版优化」或切换 Markdown 主题即可应用。</p>
             <h3>2. 模板 Key 规则</h3>
-            <p>仅允许英文字母、数字、下划线、连字符（如 <code>weekly_col</code>）；不可与内置主题 <code>simple / tech / literary / finance / business / minimal / fresh / warm / guofeng / academic / geek / news</code> 重名。修改已使用模板后，需重新应用一次才会更新已有文章。</p>
-            <h3>3. 可配置样式项</h3>
+            <p>仅允许英文字母、数字、下划线、连字符（如 <code>weekly_col</code>）；不可与 20 套内置主题 <code>simple / tech / literary / finance / business / minimal / fresh / warm / guofeng / academic / geek / news / editorial / card / note / product / health / podcast / legal / kids</code> 重名。修改已使用模板后，需重新应用一次才会更新已有文章。</p>
+            <h3>3. 可配置样式项（共 44 项）</h3>
             <ul>
-                <li><code>body</code>：外层容器（字号、行高、正文色、对齐、字间距）</li>
-                <li><code>p</code>：段落间距</li>
-                <li><code>h1 / h2 / h3 / h4</code>：一级至四级标题（字号、颜色、边框、背景等）</li>
-                <li><code>strong / em</code>：加粗与斜体强调</li>
-                <li><code>a</code>：超链接颜色与下划线</li>
-                <li><code>quote / quote_p</code>：引用块与引用内文字</li>
-                <li><code>ul / ol / li</code>：无序列表、有序列表与列表项</li>
-                <li><code>img / figcaption</code>：图片与图注</li>
-                <li><code>hr</code>：分割线</li>
+                <li><code>body / p</code>：外层容器与段落（字号、行高、正文色、对齐、字间距、缩进）</li>
+                <li><code>h1 / h2 / h3 / h4 / h5 / h6</code>：一级至六级标题（字号、颜色、边框、背景等）</li>
+                <li><code>strong / em / strike / mark / sup / sub / u / small / kbd</code>：加粗、斜体、删除线（<code>~~文字~~</code>）、高亮（<code>==文字==</code>）、上标（<code>x^2^</code>）、下标（<code>H~2~O</code>）、下划线、小字、键盘键</li>
+                <li><code>a / quote / quote_p / quote_a</code>：超链接、引用块、引用内文字与引用内链接</li>
+                <li><code>ul / ol / li / li_ul / li_ol</code>：无序列表、有序列表、列表项与嵌套列表</li>
+                <li><code>img / figcaption / figure / hr</code>：图片、图注、图片容器与分割线</li>
                 <li><code>code / pre / pre_code</code>：行内代码、代码块与代码块内文字</li>
-                <li><code>table / th / td</code>：表格、表头与单元格</li>
+                <li><code>table / caption / tr / th / td</code>：表格、表格标题、行、表头与单元格</li>
+                <li><code>dl / dt / dd</code>：定义列表、术语与说明</li>
+                <li><code>section / video</code>：内层卡片块与视频容器（内层 <code>section</code> 不覆盖最外层 <code>body</code> 容器）</li>
                 <li><code>accent</code>：主题强调色（用于界面标识与默认链接色）</li>
             </ul>
             <h3>4. 样式写法建议</h3>
@@ -1357,7 +1356,10 @@ createApp({
             {key:'simple', name:'简约'}, {key:'tech', name:'科技'}, {key:'literary', name:'文艺'},
             {key:'finance', name:'财经'}, {key:'business', name:'商务'}, {key:'minimal', name:'极简黑'},
             {key:'fresh', name:'清新'}, {key:'warm', name:'暖阳'}, {key:'guofeng', name:'国风'},
-            {key:'academic', name:'学术'}, {key:'geek', name:'极客'}, {key:'news', name:'资讯'}
+            {key:'academic', name:'学术'}, {key:'geek', name:'极客'}, {key:'news', name:'资讯'},
+            {key:'editorial', name:'杂志'}, {key:'card', name:'卡片'}, {key:'note', name:'便签'},
+            {key:'product', name:'产品'}, {key:'health', name:'健康'}, {key:'podcast', name:'播客'},
+            {key:'legal', name:'法务'}, {key:'kids', name:'亲子'}
         ]);
         const tplFieldGroups = [
             {title:'文字与标题', fields:[
@@ -1367,19 +1369,34 @@ createApp({
                 {key:'h2', label:'二级标题', hint:'font-size:18px;font-weight:bold;color:#191919;margin:1.8em 0 .8em;'},
                 {key:'h3', label:'三级标题', hint:'font-size:16px;font-weight:bold;color:#333;margin:1.5em 0 .6em;'},
                 {key:'h4', label:'四级标题', hint:'font-size:15px;font-weight:bold;color:#333;margin:1.3em 0 .5em;'},
+                {key:'h5', label:'五级标题', hint:'font-size:14px;font-weight:bold;color:#333;margin:1.2em 0 .4em;'},
+                {key:'h6', label:'六级标题', hint:'font-size:14px;font-weight:bold;color:#666;margin:1em 0 .4em;'},
                 {key:'strong', label:'加粗文字', hint:'font-weight:bold;color:#191919;'},
                 {key:'em', label:'斜体强调', hint:'font-style:italic;color:inherit;'},
                 {key:'a', label:'超链接', hint:'color:#1677ff;text-decoration:underline;'},
                 {key:'accent', label:'强调色', hint:'#333333（同时作为默认链接色）'},
             ]},
+            {title:'行内强调（删除线 / 高亮 / 上下标 / 下划线 / 小字 / 键盘键）', fields:[
+                {key:'strike', label:'删除线', hint:'text-decoration:line-through;color:#999;（~~文字~~）'},
+                {key:'mark', label:'高亮标记', hint:'background:#fff3b0;color:inherit;padding:1px 3px;（==文字==）'},
+                {key:'sup', label:'上标', hint:'font-size:12px;vertical-align:super;（x^2^）'},
+                {key:'sub', label:'下标', hint:'font-size:12px;vertical-align:sub;（H~2~O）'},
+                {key:'u', label:'下划线文字', hint:'text-decoration:underline;color:inherit;'},
+                {key:'small', label:'小号注释', hint:'font-size:12px;color:#888;'},
+                {key:'kbd', label:'键盘按键', hint:'background:#f5f5f5;border:1px solid #d9d9d9;padding:1px 5px;'},
+            ]},
             {title:'引用、列表与图片', fields:[
                 {key:'quote', label:'引用块', hint:'border-left:4px solid #999;background:#fafafa;padding:10px 14px;'},
                 {key:'quote_p', label:'引用内文字', hint:'margin:0;font-size:14px;line-height:1.75;color:inherit;'},
+                {key:'quote_a', label:'引用内链接', hint:'color:inherit;text-decoration:underline;'},
                 {key:'ul', label:'无序列表', hint:'margin:0 0 1.5em;padding-left:1.8em;list-style:disc;'},
                 {key:'ol', label:'有序列表', hint:'margin:0 0 1.5em;padding-left:1.8em;list-style:decimal;'},
                 {key:'li', label:'列表项', hint:'margin:0 0 .5em;line-height:1.75;'},
+                {key:'li_ul', label:'嵌套无序列表', hint:'margin:.4em 0;padding-left:1.6em;list-style:circle;'},
+                {key:'li_ol', label:'嵌套有序列表', hint:'margin:.4em 0;padding-left:1.6em;list-style:lower-alpha;'},
                 {key:'img', label:'图片', hint:'max-width:100%;display:block;margin:12px auto;border-radius:4px;'},
                 {key:'figcaption', label:'图片图注', hint:'font-size:12px;color:#999;text-align:center;margin:-4px 0 1.4em;'},
+                {key:'figure', label:'图片容器', hint:'margin:1.2em 0;padding:8px;background:#fafafa;'},
                 {key:'hr', label:'分割线', hint:'border:none;border-top:1px solid #e8e8e8;margin:1.8em 0;'},
             ]},
             {title:'代码与表格', fields:[
@@ -1387,8 +1404,17 @@ createApp({
                 {key:'pre', label:'代码块', hint:'background:#f7f7f7;padding:12px;border-radius:4px;overflow-x:auto;'},
                 {key:'pre_code', label:'代码块内文字', hint:'background:transparent;color:inherit;padding:0;font-size:13px;'},
                 {key:'table', label:'表格', hint:'width:100%;border-collapse:collapse;margin:1.2em 0;font-size:14px;'},
+                {key:'caption', label:'表格标题', hint:'font-size:13px;color:#888;text-align:center;padding:0 0 6px;'},
+                {key:'tr', label:'表格行', hint:'border:1px solid #d9d9d9;'},
                 {key:'th', label:'表头单元格', hint:'border:1px solid #d9d9d9;padding:6px 8px;background:#f7f7f7;text-align:left;'},
                 {key:'td', label:'表格单元格', hint:'border:1px solid #d9d9d9;padding:6px 8px;'},
+            ]},
+            {title:'卡片与块级容器（内层 section / 定义列表 / 视频）', fields:[
+                {key:'section', label:'内层卡片块', hint:'margin:1.2em 0;padding:12px 14px;background:#fafafa;border-radius:4px;'},
+                {key:'dl', label:'定义列表容器', hint:'margin:0 0 1.5em;padding:0;'},
+                {key:'dt', label:'定义列表术语', hint:'font-weight:bold;color:#191919;margin:1em 0 .3em;'},
+                {key:'dd', label:'定义列表说明', hint:'margin:0 0 .6em 1.5em;line-height:1.75;'},
+                {key:'video', label:'视频容器', hint:'max-width:100%;display:block;margin:14px auto;'},
             ]},
         ];
         const tplFields = tplFieldGroups.flatMap(g => g.fields);
@@ -1400,24 +1426,29 @@ createApp({
         const tplSampleHtml = computed(() => {
             const st = (k, fb) => escAttr((tplForm.styles[k] || '').trim() || fb);
             const body = st('body', 'font-size:15px;line-height:1.75;color:#3f3f3f;text-align:justify;letter-spacing:.5px;');
+            const li = st('li','margin:0 0 .5em;line-height:1.75;');
             return `<section style="${body}">` +
                 `<h1 style="${st('h1','font-size:22px;font-weight:bold;color:#191919;line-height:1.4;margin:1.6em 0 .8em;')}">一级标题 H1 示例</h1>` +
                 `<h2 style="${st('h2','font-size:18px;font-weight:bold;color:#191919;line-height:1.5;margin:1.8em 0 .8em;padding-left:10px;border-left:3px solid #333;')}">二级标题 H2 示例</h2>` +
                 `<h3 style="${st('h3','font-size:16px;font-weight:bold;color:#333;line-height:1.5;margin:1.5em 0 .6em;')}">三级标题 H3</h3>` +
                 `<h4 style="${st('h4','font-size:15px;font-weight:bold;color:#333;line-height:1.6;margin:1.3em 0 .5em;')}">四级标题 H4</h4>` +
-                `<p style="${st('p','margin:0 0 1.5em;')}${body}">正文预览，包含 <strong style="${st('strong','font-weight:bold;color:#191919;')}">加粗文字</strong>、<em style="${st('em','font-style:italic;color:inherit;')}">斜体强调</em> 与 <a href="#" style="${st('a','color:#333;text-decoration:underline;')}">超链接样式</a>。</p>` +
-                `<blockquote style="${st('quote','margin:1.2em 0;padding:10px 14px;border-left:4px solid #999;background:#fafafa;color:#666;')}"><p style="${st('quote_p','margin:0;font-size:14px;line-height:1.75;color:inherit;text-align:justify;')}">引用块与引用内文字样式示例。</p></blockquote>` +
-                `<ul style="${st('ul','margin:0 0 1.5em;padding-left:1.8em;list-style:disc;')}"><li style="${st('li','margin:0 0 .5em;line-height:1.75;')}">无序列表项一</li><li style="${st('li','margin:0 0 .5em;line-height:1.75;')}">无序列表项二</li></ul>` +
-                `<ol style="${st('ol','margin:0 0 1.5em;padding-left:1.8em;list-style:decimal;')}"><li style="${st('li','margin:0 0 .5em;line-height:1.75;')}">有序列表项一</li></ol>` +
-                `<div style="${st('img','max-width:100%;display:block;margin:12px auto;border-radius:4px;')}min-height:56px;line-height:56px;text-align:center;background:#f2f2f2;color:#999;">图片样式占位</div>` +
-                `<figcaption style="${st('figcaption','font-size:12px;color:#999;text-align:center;line-height:1.6;margin:-4px 0 1.4em;')}">图片图注样式示例</figcaption>` +
+                `<h5 style="${st('h5','font-size:14px;font-weight:bold;color:#333;line-height:1.6;margin:1.2em 0 .4em;')}">五级标题 H5</h5>` +
+                `<h6 style="${st('h6','font-size:14px;font-weight:bold;color:#666;line-height:1.6;margin:1em 0 .4em;')}">六级标题 H6</h6>` +
+                `<p style="${st('p','margin:0 0 1.5em;')}${body}">正文预览，包含 <strong style="${st('strong','font-weight:bold;color:#191919;')}">加粗文字</strong>、<em style="${st('em','font-style:italic;color:inherit;')}">斜体强调</em>、<s style="${st('strike','text-decoration:line-through;color:#999;')}">删除线</s>、<mark style="${st('mark','background:#fff3b0;color:inherit;padding:1px 3px;')}">高亮</mark>、x<sup style="${st('sup','font-size:12px;vertical-align:super;')}">2</sup>、H<sub style="${st('sub','font-size:12px;vertical-align:sub;')}">2</sub>O、<u style="${st('u','text-decoration:underline;')}">下划线</u>、<small style="${st('small','font-size:12px;color:#888;')}">小字</small>、<kbd style="${st('kbd','background:#f5f5f5;border:1px solid #d9d9d9;padding:1px 5px;')}">Ctrl</kbd> 与 <a href="#" style="${st('a','color:#333;text-decoration:underline;')}">超链接样式</a>。</p>` +
+                `<blockquote style="${st('quote','margin:1.2em 0;padding:10px 14px;border-left:4px solid #999;background:#fafafa;color:#666;')}"><p style="${st('quote_p','margin:0;font-size:14px;line-height:1.75;color:inherit;text-align:justify;')}">引用块与 <a href="#" style="${st('quote_a','color:inherit;text-decoration:underline;')}">引用内链接</a> 样式示例。</p></blockquote>` +
+                `<ul style="${st('ul','margin:0 0 1.5em;padding-left:1.8em;list-style:disc;')}"><li style="${li}">无序列表项一<ul style="${st('li_ul','margin:.4em 0;padding-left:1.6em;list-style:circle;')}"><li style="${li}">嵌套无序列表项</li></ul></li><li style="${li}">无序列表项二</li></ul>` +
+                `<ol style="${st('ol','margin:0 0 1.5em;padding-left:1.8em;list-style:decimal;')}"><li style="${li}">有序列表项一<ol style="${st('li_ol','margin:.4em 0;padding-left:1.6em;list-style:lower-alpha;')}"><li style="${li}">嵌套有序列表项</li></ol></li></ol>` +
+                `<figure style="${st('figure','margin:1.2em 0;')}"><div style="${st('img','max-width:100%;display:block;margin:12px auto;border-radius:4px;')}min-height:56px;line-height:56px;text-align:center;background:#f2f2f2;color:#999;">图片样式占位</div>` +
+                `<figcaption style="${st('figcaption','font-size:12px;color:#999;text-align:center;line-height:1.6;margin:-4px 0 1.4em;')}">图片图注样式示例</figcaption></figure>` +
                 `<p style="${st('p','margin:0 0 1.5em;')}${body}">行内代码：<code style="${st('code','background:#f5f5f5;padding:2px 5px;border-radius:3px;font-size:14px;')}">npm run dev</code></p>` +
                 `<pre style="${st('pre','background:#f7f7f7;padding:12px;border-radius:4px;overflow-x:auto;font-size:13px;line-height:1.6;')}"><code style="${st('pre_code','background:transparent;color:inherit;padding:0;font-size:13px;line-height:1.6;')}">function hello() {\n  return "wechat";\n}</code></pre>` +
-                `<table style="${st('table','width:100%;border-collapse:collapse;margin:1.2em 0;font-size:14px;')}"><thead><tr>` +
+                `<table style="${st('table','width:100%;border-collapse:collapse;margin:1.2em 0;font-size:14px;')}"><caption style="${st('caption','font-size:13px;color:#888;text-align:center;padding:0 0 6px;')}">表格标题示例</caption><thead><tr style="${st('tr','border:1px solid #d9d9d9;')}">` +
                 `<th style="${st('th','border:1px solid #d9d9d9;padding:6px 8px;background:#f7f7f7;text-align:left;')}">表头 A</th>` +
-                `<th style="${st('th','border:1px solid #d9d9d9;padding:6px 8px;background:#f7f7f7;text-align:left;')}">表头 B</th></tr></thead><tbody><tr>` +
+                `<th style="${st('th','border:1px solid #d9d9d9;padding:6px 8px;background:#f7f7f7;text-align:left;')}">表头 B</th></tr></thead><tbody><tr style="${st('tr','border:1px solid #d9d9d9;')}">` +
                 `<td style="${st('td','border:1px solid #d9d9d9;padding:6px 8px;')}">单元格 1</td>` +
                 `<td style="${st('td','border:1px solid #d9d9d9;padding:6px 8px;')}">单元格 2</td></tr></tbody></table>` +
+                `<dl style="${st('dl','margin:0 0 1.5em;padding:0;')}"><dt style="${st('dt','font-weight:bold;color:#191919;margin:1em 0 .3em;')}">定义列表术语</dt><dd style="${st('dd','margin:0 0 .6em 1.5em;line-height:1.75;')}">定义列表说明文字</dd></dl>` +
+                `<section style="${st('section','margin:1.2em 0;padding:12px 14px;background:#fafafa;border-radius:4px;')}">内层 section 卡片块示例</section>` +
                 `<hr style="${st('hr','border:none;border-top:1px solid #e8e8e8;margin:1.8em 0;')}">` +
                 `</section>`;
         });

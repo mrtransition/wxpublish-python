@@ -5,8 +5,17 @@
   "description": "供 AI 生成自定义排版模板的 JSON 规范。可提交单个模板对象或模板数组到 POST /api/format/templates/import；未填写的样式项自动继承 base 指定的内置主题。",
   "type": "object",
   "oneOf": [
-    { "$ref": "#/$defs/template" },
-    { "type": "array", "items": { "$ref": "#/$defs/template" }, "minItems": 1, "maxItems": 20 }
+    {
+      "$ref": "#/$defs/template"
+    },
+    {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/template"
+      },
+      "minItems": 1,
+      "maxItems": 20
+    }
   ],
   "$defs": {
     "cssDeclarations": {
@@ -14,43 +23,78 @@
       "description": "标准 CSS 内联样式声明，属性名与值用英文冒号分隔，多条用英文分号分隔并以分号结尾；禁止 class/id、@font-face、position:fixed、<style> 等公众号后台会过滤的内容。",
       "pattern": "^[a-zA-Z0-9\\-#,.%\\s:;()/]+$",
       "maxLength": 600,
-      "examples": ["font-size:15px;line-height:1.75;color:#3f3f3f;text-align:justify;"]
+      "examples": [
+        "font-size:15px;line-height:1.75;color:#3f3f3f;text-align:justify;"
+      ]
     },
     "template": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["key", "name"],
+      "required": [
+        "key",
+        "name"
+      ],
       "properties": {
         "key": {
           "type": "string",
           "pattern": "^[a-zA-Z0-9_-]{1,64}$",
-          "description": "唯一标识；不可与内置主题 simple/tech/literary/finance/business/minimal/fresh/warm/guofeng/academic/geek/news 重名",
-          "examples": ["weekly_blue", "minimal_note"]
+          "description": "唯一标识；不可与内置主题 simple/tech/literary/finance/business/minimal/fresh/warm/guofeng/academic/geek/news/editorial/card/note/product/health/podcast/legal/kids 重名",
+          "examples": [
+            "weekly_blue",
+            "minimal_note"
+          ]
         },
         "name": {
           "type": "string",
           "minLength": 1,
           "maxLength": 128,
           "description": "模板显示名称",
-          "examples": ["蓝色周报"]
+          "examples": [
+            "蓝色周报"
+          ]
         },
         "desc": {
           "type": "string",
           "maxLength": 300,
           "description": "适用场景说明",
-          "examples": ["团队周报与项目复盘"]
+          "examples": [
+            "团队周报与项目复盘"
+          ]
         },
         "accent": {
           "type": "string",
           "pattern": "^#[0-9a-fA-F]{3,8}$",
           "description": "主题强调色（十六进制，用于界面标识与默认链接色）",
           "default": "#333333",
-          "examples": ["#0958d9"]
+          "examples": [
+            "#0958d9"
+          ]
         },
         "base": {
           "type": "string",
-          "enum": ["simple", "tech", "literary", "finance", "business", "minimal", "fresh", "warm", "guofeng", "academic", "geek", "news"],
-          "description": "继承的内置基础主题；styles 中留空的项自动沿用该主题",
+          "enum": [
+            "simple",
+            "tech",
+            "literary",
+            "finance",
+            "business",
+            "minimal",
+            "fresh",
+            "warm",
+            "guofeng",
+            "academic",
+            "geek",
+            "news",
+            "editorial",
+            "card",
+            "note",
+            "product",
+            "health",
+            "podcast",
+            "legal",
+            "kids"
+          ],
+          "description": "继承的内置基础主题（共 20 套）；styles 中留空的项自动沿用该主题",
           "default": "simple"
         },
         "styles": {
@@ -62,28 +106,174 @@
               "$ref": "#/$defs/cssDeclarations",
               "description": "最外层 <section> 容器与整体基调：字号、行高、正文色、对齐、字间距"
             },
-            "p": { "$ref": "#/$defs/cssDeclarations", "description": "段落：margin 间距、首行缩进" },
-            "h1": { "$ref": "#/$defs/cssDeclarations", "description": "一级标题（Markdown #）：字号、颜色、边框、背景" },
-            "h2": { "$ref": "#/$defs/cssDeclarations", "description": "二级标题（Markdown ##）：字号、颜色、边框或下划线" },
-            "h3": { "$ref": "#/$defs/cssDeclarations", "description": "三级标题（Markdown ###）" },
-            "h4": { "$ref": "#/$defs/cssDeclarations", "description": "四级标题（Markdown ####，H5/H6 同样复用）" },
-            "strong": { "$ref": "#/$defs/cssDeclarations", "description": "加粗文字 strong/b：字重、颜色" },
-            "em": { "$ref": "#/$defs/cssDeclarations", "description": "斜体强调 em/i：斜体与颜色" },
-            "a": { "$ref": "#/$defs/cssDeclarations", "description": "超链接：颜色、下划线；留空时跟随 accent" },
-            "quote": { "$ref": "#/$defs/cssDeclarations", "description": "引用块 blockquote：左边框、背景、内边距" },
-            "quote_p": { "$ref": "#/$defs/cssDeclarations", "description": "引用块内段落：间距、字号、行高、颜色" },
-            "ul": { "$ref": "#/$defs/cssDeclarations", "description": "无序列表：外边距、缩进、list-style" },
-            "ol": { "$ref": "#/$defs/cssDeclarations", "description": "有序列表：外边距、缩进、list-style" },
-            "li": { "$ref": "#/$defs/cssDeclarations", "description": "列表项：间距、行高" },
-            "img": { "$ref": "#/$defs/cssDeclarations", "description": "图片：居中、最大宽度、圆角" },
-            "figcaption": { "$ref": "#/$defs/cssDeclarations", "description": "图片图注：字号、颜色、居中、间距" },
-            "hr": { "$ref": "#/$defs/cssDeclarations", "description": "分割线" },
-            "code": { "$ref": "#/$defs/cssDeclarations", "description": "行内代码" },
-            "pre": { "$ref": "#/$defs/cssDeclarations", "description": "代码块容器" },
-            "pre_code": { "$ref": "#/$defs/cssDeclarations", "description": "代码块内 code：背景、颜色、字号、行高" },
-            "table": { "$ref": "#/$defs/cssDeclarations", "description": "表格容器：宽度、边框合并、间距、字号" },
-            "th": { "$ref": "#/$defs/cssDeclarations", "description": "表头单元格：边框、内边距、背景、颜色、对齐" },
-            "td": { "$ref": "#/$defs/cssDeclarations", "description": "表格单元格：边框、内边距、颜色" },
+            "p": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "段落：margin 间距、首行缩进"
+            },
+            "h1": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "一级标题（Markdown #）：字号、颜色、边框、背景"
+            },
+            "h2": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "二级标题（Markdown ##）：字号、颜色、边框或下划线"
+            },
+            "h3": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "三级标题（Markdown ###）"
+            },
+            "h4": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "四级标题（Markdown ####）"
+            },
+            "h5": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "五级标题（Markdown #####）"
+            },
+            "h6": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "六级标题（Markdown ######）"
+            },
+            "strong": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "加粗文字 strong/b：字重、颜色"
+            },
+            "em": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "斜体强调 em/i：斜体与颜色"
+            },
+            "strike": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "删除线 del/s/strike（Markdown ~~文字~~）"
+            },
+            "mark": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "高亮标记 mark（Markdown ==文字==）"
+            },
+            "sup": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "上标 sup（Markdown x^2^）"
+            },
+            "sub": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "下标 sub（Markdown H~2~O）"
+            },
+            "u": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "下划线文字 u"
+            },
+            "small": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "小号注释文字 small"
+            },
+            "kbd": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "键盘按键 kbd"
+            },
+            "a": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "超链接：颜色、下划线；留空时跟随 accent"
+            },
+            "quote": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "引用块 blockquote：左边框、背景、内边距"
+            },
+            "quote_p": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "引用块内段落：间距、字号、行高、颜色"
+            },
+            "quote_a": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "引用块内超链接：颜色、下划线"
+            },
+            "ul": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "无序列表：外边距、缩进、list-style"
+            },
+            "ol": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "有序列表：外边距、缩进、list-style"
+            },
+            "li": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "列表项：间距、行高"
+            },
+            "li_ul": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "列表项内嵌套无序列表"
+            },
+            "li_ol": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "列表项内嵌套有序列表"
+            },
+            "img": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "图片：居中、最大宽度、圆角"
+            },
+            "figcaption": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "图片图注：字号、颜色、居中、间距"
+            },
+            "figure": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "图片与图注容器 figure"
+            },
+            "hr": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "分割线"
+            },
+            "code": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "行内代码"
+            },
+            "pre": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "代码块容器"
+            },
+            "pre_code": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "代码块内 code：背景、颜色、字号、行高"
+            },
+            "table": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "表格容器：宽度、边框合并、间距、字号"
+            },
+            "caption": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "表格标题 caption"
+            },
+            "tr": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "表格行 tr"
+            },
+            "th": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "表头单元格：边框、内边距、背景、颜色、对齐"
+            },
+            "td": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "表格单元格：边框、内边距、颜色"
+            },
+            "dl": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "定义列表容器 dl"
+            },
+            "dt": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "定义列表术语 dt"
+            },
+            "dd": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "定义列表说明 dd"
+            },
+            "section": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "内层 section 卡片/强调块（公众号支持嵌套 section）"
+            },
+            "video": {
+              "$ref": "#/$defs/cssDeclarations",
+              "description": "视频容器 video：最大宽度、居中、间距"
+            },
             "accent": {
               "type": "string",
               "description": "强调色（等同顶层 accent，二选一即可）",
@@ -106,6 +296,7 @@
         "h1": "font-size:21px;font-weight:bold;color:#0958d9;line-height:1.5;margin:1.7em 0 .8em;",
         "h2": "font-size:18px;font-weight:bold;color:#0958d9;line-height:1.5;margin:1.8em 0 .8em;padding-left:10px;border-left:4px solid #0958d9;",
         "strong": "font-weight:bold;color:#0958d9;",
+        "mark": "background:#d6e4ff;color:#0958d9;padding:1px 4px;border-radius:3px;",
         "quote": "margin:1.2em 0;padding:10px 14px;border-left:4px solid #69b1ff;background:#f0f7ff;color:#4b5563;",
         "img": "max-width:100%;display:block;margin:14px auto;",
         "th": "border:1px solid #d6e4ff;padding:6px 8px;background:#eef4ff;color:#0958d9;text-align:left;",
@@ -124,7 +315,22 @@
         "h1": "font-size:21px;font-weight:bold;color:#8c6d52;margin:1.8em 0 .9em;text-align:center;letter-spacing:2px;",
         "h2": "font-size:18px;font-weight:bold;color:#8c6d52;margin:2em 0 .9em;text-align:center;letter-spacing:2px;",
         "quote": "margin:1.4em 0;padding:12px 18px;border-left:2px solid #c9a98c;background:#fbf7f2;color:#7a6a5c;font-style:italic;",
-        "figcaption": "font-size:12px;color:#9b8b7c;text-align:center;line-height:1.6;margin:-6px 0 1.5em;"
+        "figcaption": "font-size:12px;color:#9b8b7c;text-align:center;line-height:1.6;margin:-6px 0 1.5em;letter-spacing:1px;"
+      }
+    },
+    {
+      "key": "reading_card",
+      "name": "读书卡片",
+      "desc": "读书笔记、摘录与知识卡片，含高亮、卡片与表格标题样式",
+      "accent": "#b45309",
+      "base": "note",
+      "styles": {
+        "body": "font-size:15px;line-height:1.95;color:#4b4036;text-align:justify;letter-spacing:.6px;",
+        "mark": "background:#fef08a;color:#78350f;padding:1px 4px;border-radius:2px;",
+        "section": "margin:1.3em 0;padding:14px 16px;background:#fffbeb;border:1px dashed #f0cf91;border-radius:8px;",
+        "caption": "font-size:12px;color:#a48a70;text-align:center;padding:0 0 6px;",
+        "quote_a": "color:#b45309;text-decoration:underline;",
+        "li_ul": "margin:.4em 0;padding-left:1.5em;list-style:circle;color:#8a6d52;"
       }
     }
   ]

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import os
+import re
 import tempfile
 from datetime import datetime, timedelta
 from unittest.mock import MagicMock
@@ -220,6 +221,7 @@ def test_format_themes_markdown_and_optimize(client):
     assert {x["key"] for x in r.json() if x.get("builtin")} == {
         "simple", "tech", "literary", "finance", "business", "minimal",
         "fresh", "warm", "guofeng", "academic", "geek", "news",
+        "editorial", "card", "note", "product", "health", "podcast", "legal", "kids",
     }
 
     r = c.post("/api/format/markdown", json={
@@ -369,7 +371,7 @@ def test_custom_template_crud_and_render(client):
     c, _ = client
     themes = c.get("/api/format/themes").json()
     builtins = [t for t in themes if t.get("builtin")]
-    assert len(builtins) == 12
+    assert len(builtins) == 20
 
     payload = {
         "key": "weekly_blue", "name": "蓝色周报", "desc": "团队周报", "accent": "#0958d9",
@@ -446,7 +448,7 @@ def test_template_schema_and_json_import(client):
 
     r = c.post("/api/format/templates/import", json=schema["examples"])
     assert r.status_code == 200, r.text
-    assert set(r.json()["created"]) == {"weekly_blue", "warm_essay"}
+    assert set(r.json()["created"]) == {e["key"] for e in schema["examples"]}
     html = c.post("/api/format/markdown", json={"content": "# 标题", "theme": "weekly_blue"}).json()["html"]
     assert "color:#0958d9" in html
 
@@ -655,3 +657,101 @@ def test_access_password_and_webhook_validation(client, monkeypatch):
             cross_platform.validate_webhook_url(url)
     with pytest.raises(ValueError):
         cross_platform.validate_webhook_url("ftp://example.com/hook")
+
+
+def test_expanded_style_keys_render_all_wechat_elements(client):
+    from formatter import STYLE_KEYS
+
+    c, _ = client
+    assert len(STYLE_KEYS) == 44
+    schema = c.get("/api/format/schema").json()
+    assert set(schema["$defs"]["template"]["properties"]["styles"]["properties"]) == set(STYLE_KEYS)
+    assert len(schema["$defs"]["template"]["properties"]["base"]["enum"]) == 20
+    assert len(schema["examples"]) >= 3
+
+    # 所有新增样式项均能保存并在正文中生效
+    custom = {
+        **{k: f"color:#123456;" for k in STYLE_KEYS if k != "accent"},
+        "body": "font-size:15px;line-height:1.8;color:#222222;text-align:justify;",
+        "mark": "background:#ffff00;color:#000000;",
+        "strike": "text-decoration:line-through;color:#777777;",
+        "section": "margin:1em 0;padding:10px;background:#eef4ff;",
+        "caption": "font-size:12px;color:#999999;",
+        "li_ul": "list-style:circle;color:#111111;",
+        "li_ol": "list-style:lower-alpha;color:#222222;",
+    }
+    r = c.post("/api/format/templates", json={
+        "key": "all_elements", "name": "全要素", "accent": "#123456", "base": "card", "styles": custom
+    })
+    assert r.status_code == 200, r.text
+    assert set(r.json()["styles"]) == set(STYLE_KEYS)
+
+    md = ("##### 五级\n\n###### 六级\n\n~~删~~ ==亮== x^2^ H~2~O <u>划</u> "
+          "<small>小</small> <kbd>K</kbd> [链](https://example.com)\n\n"
+          "> 引用 [链](https://example.com)\n\n"
+          "- 一\n  - 二\n    1. 三\n\n1. 顶层有序\n\n"
+          "| A | B |\n| --- | --- |\n| 1 | 2 |\n\n"
+          "<figure><img src='https://example.com/a.png'><figcaption>注</figcaption></figure>\n\n"
+          "<table><caption>表注</caption><tr><th>表头</th><td>值</td></tr></table>\n\n"
+          "<dl><dt>词</dt><dd>义</dd></dl>\n\n<section>卡片</section>\n\n<video src='https://example.com/v.mp4'></video>")
+    h = c.post("/api/format/markdown", json={"content": md, "theme": "all_elements"}).json()["html"]
+    for fragment in [
+        '<h5 style="color:#123456;">', '<h6 style="color:#123456;">',
+        '<s style="text-decoration:line-through;color:#777777;">',
+        '<mark style="background:#ffff00;color:#000000;">',
+        '<sup style="color:#123456;">', '<sub style="color:#123456;">',
+        '<u style="color:#123456;">', '<small style="color:#123456;">',
+        '<kbd style="color:#123456;">', '<blockquote style="color:#123456;">',
+        '<a style="color:#123456;">', '<ul style="color:#123456;">',
+        '<ol style="color:#123456;">', '<li style="color:#123456;">',
+        '<figure style="color:#123456;">', '<figcaption style="color:#123456;">',
+        '<caption style="font-size:12px;color:#999999;">', '<tr style="color:#123456;">',
+        '<dl style="color:#123456;">', '<dt style="color:#123456;">',
+        '<dd style="color:#123456;">',
+    ]:
+        assert fragment in h, fragment
+    assert re.search(r"<video[^>]*style=\"color:#123456;\"", h)
+    # 内层 section 用 section 样式，最外层容器用 body 样式
+    assert h.startswith('<section style="font-size:15px;line-height:1.8;color:#222222;text-align:justify;">')
+    assert '<section style="margin:1em 0;padding:10px;background:#eef4ff;">' in h
+    # 嵌套列表使用 li_ul / li_ol
+    assert '<ul style="list-style:circle;color:#111111;">' in h
+    assert '<ol style="list-style:lower-alpha;color:#222222;">' in h
+    assert c.post("/api/format/templates", json={
+        "key": "bad_style", "name": "非法", "styles": {"unknown": "color:red;"}
+    }).status_code == 400
+    assert c.delete("/api/format/templates/all_elements").status_code == 200
+
+
+def test_new_builtin_themes_and_schema_examples(client):
+    c, _ = client
+    schema = c.get("/api/format/schema").json()
+    for item in schema["examples"]:
+        assert item["key"] not in {t["key"] for t in c.get("/api/format/themes").json() if t["builtin"]}
+    r = c.post("/api/format/templates/import", json=schema["examples"])
+    assert r.status_code == 200, r.text
+    assert set(r.json()["created"]) == {e["key"] for e in schema["examples"]}
+    h = c.post("/api/format/markdown", json={"content": "==重点==", "theme": "reading_card"}).json()["html"]
+    assert "background:#fef08a;" in h
+
+    for key in ("editorial", "card", "note", "product", "health", "podcast", "legal", "kids"):
+        detail = c.get("/api/format/themes/" + key)
+        assert detail.status_code == 200, key
+        styles = detail.json()["styles"]
+        assert set(styles) == set(schema["$defs"]["template"]["properties"]["styles"]["properties"])
+        assert styles["mark"] and styles["section"]
+        rendered = c.post("/api/format/markdown", json={
+            "content": "# 标题\n\n==高亮== <section>卡片</section>", "theme": key
+        }).json()["html"]
+        assert "<h1" in rendered and "<mark" in rendered and "<section" in rendered
+
+
+def test_legacy_custom_template_h5_h6_fallback():
+    from formatter import get_theme
+
+    legacy = {"h2": "font-size:18px;color:#654321;", "h3": "font-size:16px;color:#654321;"}
+    resolved = get_theme("legacy", custom=legacy)
+    assert resolved["h1"] == resolved["h2"]
+    assert resolved["h4"] == resolved["h3"]
+    assert resolved["h5"] == resolved["h4"]
+    assert resolved["h6"] == resolved["h4"]
