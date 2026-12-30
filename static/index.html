@@ -105,6 +105,8 @@
         .menu-btn { display: none; background: transparent; border: 1px solid var(--c-border); border-radius: var(--r-md); width: 34px; height: 34px; place-items: center; cursor: pointer; color: var(--c-text-2); }
         .menu-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; }
         .header-divider { width: 1px; height: 20px; background: var(--c-border); margin: 0 2px; }
+        .no-permission-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 24px; background: var(--c-warning-bg, #fff7e6); border-bottom: 1px solid var(--c-warning, #faad14); color: var(--c-text-1, #333); font-size: var(--fs-sm, 13px); }
+        .no-permission-text { flex: 1; min-width: 240px; line-height: 1.5; }
 
         .content { flex: 1; overflow: auto; padding: 20px 24px 28px; scroll-behavior: smooth; }
 
@@ -292,13 +294,15 @@
         .diff-removed { color: var(--c-error); background: var(--c-error-bg); border-radius: 3px; padding: 1px 4px; }
         .v-preview { max-height: 200px; overflow: auto; border: 1px solid var(--c-border-2); padding: 12px; border-radius: var(--r-md); }
 
-        .tpl-layout { display: flex; gap: 20px; max-height: 560px; overflow: auto; }
+        .tpl-layout { display: flex; gap: 20px; max-height: 600px; overflow: auto; }
         .tpl-side { width: 220px; flex-shrink: 0; border-right: 1px solid var(--c-border-2); padding-right: 12px; }
         .tpl-main { flex: 1; min-width: 0; }
         .tpl-fields { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
         .tpl-field { min-width: 150px; }
         .tpl-field label { display: block; font-size: var(--fs-xs); color: var(--c-text-3); margin-bottom: 4px; }
-        .tpl-preview { border: 1px solid var(--c-border-2); border-radius: var(--r-md); padding: 12px; max-height: 180px; overflow: auto; }
+        .tpl-fields-scroll { max-height: 330px; overflow: auto; padding: 8px 10px 2px; margin-bottom: 10px; border: 1px solid var(--c-border-2); border-radius: var(--r-md); }
+        .tpl-fields-scroll .section-label { margin-top: 4px; }
+        .tpl-preview { border: 1px solid var(--c-border-2); border-radius: var(--r-md); padding: 14px; max-height: 300px; overflow: auto; }
         .json-import { margin-top: 14px; border-top: 1px dashed var(--c-border); padding-top: 12px; }
         .json-import-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
         .json-import-head strong { font-size: var(--fs-sm); }
@@ -312,6 +316,33 @@
 
         .crop-stage { width: 100%; height: 200px; overflow: hidden; border-radius: var(--r-md); background: var(--c-surface-2); border: 1px solid var(--c-border-2); }
         .crop-stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        /* ================= 无 API 手动模式 ================= */
+        .manual-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 24px; background: var(--brand-50); border-bottom: 1px solid var(--brand-200); color: var(--brand-800); font-size: var(--fs-sm); }
+        [data-theme="dark"] .manual-bar { background: rgba(7,193,96,.10); border-bottom-color: rgba(7,193,96,.25); color: var(--brand-200); }
+        .manual-bar-text { flex: 1; min-width: 260px; line-height: 1.5; }
+        .mode-box { padding: 14px 16px; border: 1px solid var(--c-border-2); border-radius: var(--r-lg); background: var(--c-surface-2); margin-bottom: 16px; }
+        .local-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+        .local-card { border: 1px solid var(--c-border); border-radius: var(--r-lg); overflow: hidden; background: var(--c-surface); transition: box-shadow var(--tr-fast), border-color var(--tr-fast); }
+        .local-card:hover { border-color: var(--brand-300); box-shadow: var(--sh-sm); }
+        .local-thumb { width: 100%; height: 120px; object-fit: cover; display: block; background: var(--c-surface-2); }
+        .local-info { padding: 10px; }
+        .local-name { font-size: var(--fs-sm); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--c-text); }
+        .local-meta { font-size: 11px; color: var(--c-text-4); margin: 3px 0 8px; }
+        .local-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+        .check-stats { display: flex; gap: 16px; flex-wrap: wrap; padding: 10px 12px; background: var(--c-surface-2); border: 1px solid var(--c-border-2); border-radius: var(--r-md); margin-bottom: 14px; font-size: var(--fs-sm); color: var(--c-text-2); }
+        .check-issues { margin-bottom: 14px; }
+        .issue { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: var(--r-md); margin-bottom: 6px; font-size: var(--fs-sm); line-height: 1.5; border: 1px solid transparent; }
+        .issue-error { background: var(--c-error-bg); color: var(--c-error); border-color: rgba(220,38,38,.2); }
+        .issue-warning { background: var(--c-warning-bg); color: var(--c-warning); border-color: rgba(217,119,6,.2); }
+        .issue-info { background: var(--c-info-bg); color: var(--c-info); border-color: rgba(37,99,235,.2); }
+        .issue-level { flex-shrink: 0; font-weight: 600; }
+        .img-delivery { max-height: 220px; overflow: auto; }
+        .img-delivery-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--c-border-2); border-radius: var(--r-md); margin-bottom: 6px; background: var(--c-surface); }
+        .img-delivery-row .img-src { flex: 1; min-width: 0; font-size: 11px; color: var(--c-text-4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-mono); }
+        .ai-cfg-grid { display: grid; grid-template-columns: 1.4fr 1.2fr 1fr; gap: 8px; }
+        .article-item .tags { margin-top: 8px; font-size: 11px; color: var(--brand-600); }
+        @media (max-width: 1024px) { .ai-cfg-grid { grid-template-columns: 1fr; } }
 
         /* ================= 提示消息 ================= */
         #msg { position: fixed; right: 20px; bottom: 20px; max-width: 420px; z-index: 3000; }
@@ -418,9 +449,15 @@
                 <el-button type="primary" @click="saveArticle" :loading="saving" title="保存当前草稿">
                     <svg style="width:14px;height:14px;margin-right:4px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>保存草稿
                 </el-button>
-                <el-button @click="syncArticle" :loading="syncing">同步到微信素材</el-button>
-                <el-button type="success" @click="publishNow" :loading="publishing">立即发布</el-button>
-                <el-button @click="showScheduleDialog = true">定时发布</el-button>
+                <template v-if="!isManual">
+                    <el-button @click="syncArticle" :loading="syncing">同步到微信素材</el-button>
+                    <el-button type="success" @click="publishNow" :loading="publishing">立即发布</el-button>
+                    <el-button @click="showScheduleDialog = true">定时发布</el-button>
+                </template>
+                <template v-else>
+                    <el-button @click="openCheckDialog">发布检查</el-button>
+                    <el-button @click="openManualDialog()">发布提醒</el-button>
+                </template>
                 <div class="header-divider"></div>
                 <el-button type="primary" plain @click="copyContent" title="复制带内联样式的排版，粘贴到公众号后台零失真">一键复制排版</el-button>
                 <el-button @click="optimizeFormat" :loading="optimizing">一键排版优化</el-button>
@@ -430,7 +467,17 @@
                 <el-button type="danger" plain @click="deleteArticle" :disabled="!form.id">删除</el-button>
                 <span class="autosave" :class="autoSaveState" aria-live="polite"><span class="dot"></span>{{ autoSaveTip || '自动保存已开启' }}</span>
             </div>
-            <div class="header" v-else>
+            <div v-if="noPermissionHint" class="no-permission-bar">
+                <span class="no-permission-text">{{ noPermissionHint }}</span>
+                <el-button type="primary" size="small" plain @click="copyContent">一键复制排版</el-button>
+                <el-button size="small" text @click="noPermissionHint = ''">关闭</el-button>
+            </div>
+            <div v-if="isManual && currentMenu === 'edit'" class="manual-bar">
+                <span class="manual-bar-text">无 API 手动模式：完成排版后点「一键复制排版」→ 到公众号后台上传图片并粘贴 → 手动发布；定时发布改为发布提醒。</span>
+                <el-button size="small" @click="openCheckDialog">发布检查</el-button>
+                <el-button size="small" type="primary" plain @click="copyContent">一键复制排版</el-button>
+            </div>
+            <div class="header" v-if="currentMenu !== 'edit'">
                 <button class="menu-btn" type="button" aria-label="打开导航" @click="sidebarOpen = true">
                     <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
                 </button>
@@ -463,13 +510,14 @@
                                         <span v-else>未上传</span>
                                     </div>
                                     <div class="cover-actions">
-                                        <el-upload :action="'/api/material/cover'" name="file"
+                                        <el-upload :action="coverUploadAction" name="file"
                                                    :on-success="handleCoverUpload" :on-error="handleCoverUploadError"
                                                    :before-upload="beforeCoverUpload"
                                                    :show-file-list="false" accept="image/*">
                                             <el-button size="small" :loading="coverUploading">{{ form.cover_url ? '更换封面图' : '上传封面图' }}</el-button>
                                         </el-upload>
                                         <el-button v-if="form.cover_url" size="small" text @click="openCropDialog">调整裁剪位置</el-button>
+                                        <el-button v-if="form.cover_url" size="small" text @click="copyImageToClipboard(form.cover_url)">复制封面图</el-button>
                                     </div>
                                 </div>
                             </div>
@@ -477,6 +525,10 @@
                         <div style="margin-bottom:14px;">
                             <div class="field-label">摘要 <span class="optional">不填自动截取正文前 120 字</span></div>
                             <el-input v-model="form.digest" type="textarea" :rows="2" placeholder="图文摘要，显示在分享卡片与消息列表" maxlength="120" show-word-limit></el-input>
+                        </div>
+                        <div style="margin-bottom:14px;">
+                            <div class="field-label">标签 <span class="optional">逗号分隔，便于本地检索与内容管理</span></div>
+                            <el-input v-model="form.tags" placeholder="如：运营, 周报" clearable></el-input>
                         </div>
                         <div class="theme-bar">
                             <span class="tb-title">正文内容</span>
@@ -502,7 +554,7 @@
                                       aria-label="Markdown 内容"
                                       placeholder="粘贴或书写 Markdown，点击「转为排版 HTML」即可生成公众号规范排版，右侧实时预览"></textarea>
                         </div>
-                        <div class="hint">编辑器内插入图片会自动上传微信永久素材；支持 Markdown、4 套内置主题与自定义模板，一键复制零失真格式。</div>
+                        <div class="hint">{{ isManual ? '手动模式下图片保存到本地素材库，复制排版后按检查清单到公众号后台上传；支持 Markdown、4 套内置主题与自定义模板。' : '编辑器内插入图片会自动上传微信永久素材；支持 Markdown、4 套内置主题与自定义模板，一键复制零失真格式。' }}</div>
                     </div>
 
                     <!-- 手机实时预览 -->
@@ -526,7 +578,9 @@
                 <div v-if="currentMenu === 'list'" class="card">
                     <div class="toolbar-row">
                         <el-button type="primary" @click="createNew">新建图文</el-button>
-                        <el-button @click="loadArticles">刷新</el-button>
+                        <el-input v-model="articleSearch" placeholder="搜索标题 / 正文 / 标签" clearable style="width:240px;"
+                                  @keyup.enter="loadArticles" @clear="loadArticles" aria-label="搜索图文"></el-input>
+                        <el-button @click="loadArticles">搜索 / 刷新</el-button>
                         <span class="spacer"></span>
                         <span class="hint" style="margin:0;">共 {{ articleList.length }} 篇</span>
                     </div>
@@ -538,6 +592,7 @@
                                 <span>{{ item.update_time }}</span>
                                 <span class="tag" :class="'tag-' + statusClass[item.status]">{{ statusText[item.status] }}</span>
                             </div>
+                            <div v-if="item.tags" class="tags">标签：{{ item.tags }}</div>
                         </div>
                     </div>
                     <div v-else class="empty-state">
@@ -547,65 +602,141 @@
                     </div>
                 </div>
 
-                <!-- 发布记录 -->
+                <!-- 发布记录 / 发布计划 -->
                 <div v-if="currentMenu === 'publish'" class="card table-card">
-                    <div class="toolbar-row">
-                        <el-button @click="loadPublishList">刷新记录</el-button>
-                        <el-select v-model="recordStatus" placeholder="全部状态" clearable style="width:160px;" @change="loadPublishList">
-                            <el-option label="待执行" :value="0"></el-option>
-                            <el-option label="成功" :value="1"></el-option>
-                            <el-option label="失败" :value="2"></el-option>
-                        </el-select>
-                        <span class="spacer"></span>
-                        <span class="hint" style="margin:0;">共 {{ publishList.length }} 条任务</span>
-                    </div>
-                    <div class="table-wrap">
-                        <el-table :data="publishList" style="width:100%;" empty-text="暂无发布记录">
-                            <el-table-column prop="id" label="ID" width="70"></el-table-column>
-                            <el-table-column prop="article_title" label="图文标题" min-width="180" show-overflow-tooltip></el-table-column>
-                            <el-table-column prop="plan_time" label="计划时间" width="165"></el-table-column>
-                            <el-table-column prop="actual_time" label="实际时间" width="165"></el-table-column>
-                            <el-table-column label="状态" width="96">
-                                <template #default="scope">
-                                    <span class="tag" :class="'tag-' + pubStatusClass[scope.row.status]"><span class="dot"></span>{{ pubStatusText[scope.row.status] }}</span>
-                                </template>
-                            </el-table-column>
-                            <el-table-column prop="retry_count" label="重试" width="70" align="center"></el-table-column>
-                            <el-table-column prop="read_count" label="阅读" width="80" align="right"></el-table-column>
-                            <el-table-column prop="like_count" label="在看" width="80" align="right"></el-table-column>
-                            <el-table-column prop="share_count" label="分享" width="80" align="right"></el-table-column>
-                            <el-table-column prop="share_rate" label="分享率%" width="90" align="right"></el-table-column>
-                            <el-table-column prop="wx_msg_id" label="msg_id" width="120" show-overflow-tooltip></el-table-column>
-                            <el-table-column prop="fail_reason" label="备注" min-width="220" show-overflow-tooltip></el-table-column>
-                        </el-table>
-                    </div>
+                    <template v-if="isManual">
+                        <div class="toolbar-row">
+                            <el-button type="primary" @click="openManualDialog()">新建发布提醒</el-button>
+                            <el-button @click="loadManualTasks">刷新计划</el-button>
+                            <el-button @click="enableNotifications">开启浏览器提醒</el-button>
+                            <el-button @click="downloadIcs">导出日历(.ics)</el-button>
+                            <span class="spacer"></span>
+                            <span class="hint" style="margin:0;">共 {{ manualTasks.length }} 条计划 · 待发布 {{ pendingManualCount }}</span>
+                        </div>
+                        <div class="hint" style="margin:0 0 12px;">无 API 模式不会自动群发：到达提醒时间后会弹出浏览器/页面通知，请手动到公众号后台发布，完成后回来点「标记已发布」。</div>
+                        <div class="table-wrap">
+                            <el-table :data="manualTasks" style="width:100%;" empty-text="暂无发布提醒，点击「新建发布提醒」添加">
+                                <el-table-column prop="id" label="ID" width="60"></el-table-column>
+                                <el-table-column label="标题" min-width="200" show-overflow-tooltip>
+                                    <template #default="scope">{{ scope.row.title || scope.row.article_title || '(无标题)' }}</template>
+                                </el-table-column>
+                                <el-table-column prop="plan_time" label="计划发布时间" width="165"></el-table-column>
+                                <el-table-column label="提前提醒" width="90" align="center">
+                                    <template #default="scope">{{ scope.row.remind_before }} 分钟</template>
+                                </el-table-column>
+                                <el-table-column label="状态" width="110">
+                                    <template #default="scope">
+                                        <span class="tag" :class="manualStatusClass(scope.row)"><span class="dot"></span>{{ manualStatusText(scope.row) }}</span>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column label="备注 / 链接" min-width="160" show-overflow-tooltip>
+                                    <template #default="scope">
+                                        <a v-if="scope.row.published_url" :href="scope.row.published_url" target="_blank" rel="noopener">{{ scope.row.published_url }}</a>
+                                        <span v-else>{{ scope.row.note || '-' }}</span>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column label="操作" width="310" fixed="right">
+                                    <template #default="scope">
+                                        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                                            <el-button v-if="scope.row.article_id" size="small" @click="openArticleFromTask(scope.row)">打开图文</el-button>
+                                            <el-button v-if="scope.row.status === 0" size="small" type="success" @click="openCompleteDialog(scope.row)">标记已发布</el-button>
+                                            <el-button size="small" @click="openManualDialog(scope.row)">编辑</el-button>
+                                            <el-button size="small" type="danger" plain @click="deleteManualTask(scope.row)">删除</el-button>
+                                        </div>
+                                    </template>
+                                </el-table-column>
+                            </el-table>
+                        </div>
+                    </template>
+                    <template v-else>
+                        <div class="toolbar-row">
+                            <el-button @click="loadPublishList">刷新记录</el-button>
+                            <el-select v-model="recordStatus" placeholder="全部状态" clearable style="width:160px;" @change="loadPublishList">
+                                <el-option label="待执行" :value="0"></el-option>
+                                <el-option label="成功" :value="1"></el-option>
+                                <el-option label="失败" :value="2"></el-option>
+                            </el-select>
+                            <span class="spacer"></span>
+                            <span class="hint" style="margin:0;">共 {{ publishList.length }} 条任务</span>
+                        </div>
+                        <div class="table-wrap">
+                            <el-table :data="publishList" style="width:100%;" empty-text="暂无发布记录">
+                                <el-table-column prop="id" label="ID" width="70"></el-table-column>
+                                <el-table-column prop="article_title" label="图文标题" min-width="180" show-overflow-tooltip></el-table-column>
+                                <el-table-column prop="plan_time" label="计划时间" width="165"></el-table-column>
+                                <el-table-column prop="actual_time" label="实际时间" width="165"></el-table-column>
+                                <el-table-column label="状态" width="96">
+                                    <template #default="scope">
+                                        <span class="tag" :class="'tag-' + pubStatusClass[scope.row.status]"><span class="dot"></span>{{ pubStatusText[scope.row.status] }}</span>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column prop="retry_count" label="重试" width="70" align="center"></el-table-column>
+                                <el-table-column prop="read_count" label="阅读" width="80" align="right"></el-table-column>
+                                <el-table-column prop="like_count" label="在看" width="80" align="right"></el-table-column>
+                                <el-table-column prop="share_count" label="分享" width="80" align="right"></el-table-column>
+                                <el-table-column prop="share_rate" label="分享率%" width="90" align="right"></el-table-column>
+                                <el-table-column prop="wx_msg_id" label="msg_id" width="120" show-overflow-tooltip></el-table-column>
+                                <el-table-column prop="fail_reason" label="备注" min-width="220" show-overflow-tooltip></el-table-column>
+                            </el-table>
+                        </div>
+                    </template>
                 </div>
 
                 <!-- 素材库 -->
                 <div v-if="currentMenu === 'materials'" class="card table-card">
                     <div class="toolbar-row">
-                        <el-button type="primary" @click="syncMaterials" :loading="materialsSyncing">从微信同步素材列表</el-button>
-                        <el-button @click="loadMaterials">刷新本地列表</el-button>
+                        <el-upload :action="'/api/local-images/upload'" name="file"
+                                   :on-success="onLocalImageUpload" :on-error="onLocalImageError"
+                                   :before-upload="beforeLocalImageUpload" :show-file-list="false" accept="image/*">
+                            <el-button type="primary" :loading="localUploading">上传到本地素材库</el-button>
+                        </el-upload>
+                        <el-button @click="loadLocalImages">刷新本地素材</el-button>
+                        <template v-if="!isManual">
+                            <el-button @click="syncMaterials" :loading="materialsSyncing">从微信同步素材列表</el-button>
+                            <el-button @click="loadMaterials">刷新微信列表</el-button>
+                        </template>
                         <span class="spacer"></span>
-                        <span class="hint" style="margin:0;">共 {{ materialList.length }} 条素材</span>
+                        <span class="hint" style="margin:0;">本地素材 {{ localImages.length }} 张<span v-if="!isManual"> · 微信素材 {{ materialList.length }} 条</span></span>
                     </div>
-                    <div class="table-wrap">
-                        <el-table :data="materialList" style="width:100%;" empty-text="暂无素材，点击「从微信同步素材列表」获取">
-                            <el-table-column prop="media_id" label="media_id" min-width="200" show-overflow-tooltip></el-table-column>
-                            <el-table-column prop="name" label="名称" min-width="140" show-overflow-tooltip></el-table-column>
-                            <el-table-column label="URL" min-width="220" show-overflow-tooltip>
-                                <template #default="scope">
-                                    <a v-if="scope.row.url" :href="scope.row.url" target="_blank" rel="noopener">{{ scope.row.url }}</a>
-                                    <span v-else>-</span>
-                                </template>
-                            </el-table-column>
-                            <el-table-column label="操作" width="110" fixed="right">
-                                <template #default="scope">
-                                    <el-button size="small" @click="useCover(scope.row.media_id, scope.row.url)">设为封面</el-button>
-                                </template>
-                            </el-table-column>
-                        </el-table>
+                    <div class="hint" style="margin:0 0 12px;">本地素材库保存在本机并按内容去重；点「复制图片」后可直接到公众号后台编辑器粘贴上传。</div>
+                    <div v-if="localImages.length" class="local-grid">
+                        <div v-for="img in localImages" :key="img.id" class="local-card">
+                            <img class="local-thumb" :src="img.url" :alt="img.filename" loading="lazy">
+                            <div class="local-info">
+                                <div class="local-name" :title="img.filename">{{ img.filename }}</div>
+                                <div class="local-meta">{{ img.width }}×{{ img.height }} · {{ (img.size / 1024).toFixed(1) }}KB</div>
+                                <div class="local-actions">
+                                    <el-button size="small" type="primary" plain @click="copyImageToClipboard(img.url)">复制图片</el-button>
+                                    <el-button size="small" @click="useCover('', img.url)">设为封面</el-button>
+                                    <el-button size="small" type="danger" plain @click="deleteLocalImage(img)">删除</el-button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
+                    <div v-else class="empty-state" style="padding:24px 8px;">
+                        <div class="title">本地素材库为空</div>
+                        <div class="sub">上传图片后会保存在本地并自动去重，便于复制到公众号后台</div>
+                    </div>
+                    <template v-if="!isManual">
+                        <div class="section-label" style="margin-top:16px;">微信永久素材（本地缓存）</div>
+                        <div class="table-wrap">
+                            <el-table :data="materialList" style="width:100%;" empty-text="暂无素材，点击「从微信同步素材列表」获取">
+                                <el-table-column prop="media_id" label="media_id" min-width="200" show-overflow-tooltip></el-table-column>
+                                <el-table-column prop="name" label="名称" min-width="140" show-overflow-tooltip></el-table-column>
+                                <el-table-column label="URL" min-width="220" show-overflow-tooltip>
+                                    <template #default="scope">
+                                        <a v-if="scope.row.url" :href="scope.row.url" target="_blank" rel="noopener">{{ scope.row.url }}</a>
+                                        <span v-else>-</span>
+                                    </template>
+                                </el-table-column>
+                                <el-table-column label="操作" width="110" fixed="right">
+                                    <template #default="scope">
+                                        <el-button size="small" @click="useCover(scope.row.media_id, scope.row.url)">设为封面</el-button>
+                                    </template>
+                                </el-table-column>
+                            </el-table>
+                        </div>
+                    </template>
                 </div>
 
                 <!-- 多图文可视化编排 -->
@@ -717,6 +848,18 @@
                 <!-- AI 助手 -->
                 <div v-if="currentMenu === 'ai'" class="card ai-wrap">
                     <div class="ai-section">
+                        <div class="ai-section-title">AI 接口配置 <span class="hint" style="font-weight:400;margin-left:6px;">支持任意 OpenAI 兼容接口；未配置时标题/摘要/校对走本地规则</span></div>
+                        <div class="ai-cfg-grid">
+                            <el-input v-model="aiCfg.base_url" placeholder="Base URL，如 https://api.openai.com/v1" size="small"></el-input>
+                            <el-input v-model="aiCfg.api_key" placeholder="API Key（留空表示不修改）" size="small" show-password type="password"></el-input>
+                            <el-input v-model="aiCfg.model" placeholder="模型名，如 gpt-4o-mini" size="small"></el-input>
+                        </div>
+                        <div class="toolbar-row" style="margin:10px 0 0;">
+                            <el-button size="small" type="primary" @click="saveAiConfig" :loading="aiCfgSaving">保存 AI 配置</el-button>
+                            <span class="hint" style="margin:0;">{{ aiCfgStatus }}</span>
+                        </div>
+                    </div>
+                    <div class="ai-section">
                         <div class="ai-section-title">标题生成</div>
                         <div class="toolbar-row" style="margin-bottom:10px;">
                             <el-input v-model="aiTopic" placeholder="输入主题或关键词，生成多个高点击率标题" @keyup.enter="aiTitles" clearable style="flex:1;min-width:220px;"></el-input>
@@ -749,8 +892,12 @@
                             <div v-for="(e, i) in aiProofErrors" :key="i" class="ai-err"><b>{{ e.type }}</b>：{{ e.from }} → {{ e.to }}</div>
                         </div>
                         <pre>{{ aiResult }}</pre>
+                        <div v-if="aiResultHtml" style="margin-top:10px;">
+                            <el-button size="small" type="primary" @click="applyAiPolish">应用润色到正文（保留结构）</el-button>
+                            <span class="hint" style="margin-left:6px;">仅替换文字，保留标题/段落/图片结构</span>
+                        </div>
                     </div>
-                    <div class="hint">未配置 AI 接口时，标题生成 / 摘要 / 校对走本地降级；配置环境变量 AI_BASE_URL、AI_API_KEY、AI_MODEL 即可接入 OpenAI 兼容接口（润色需配置后可用）。</div>
+                    <div class="hint">可在上方直接配置接口，也可用环境变量 AI_BASE_URL / AI_API_KEY / AI_MODEL；未配置时标题/摘要/校对走本地降级，润色需配置后可用。</div>
                 </div>
 
                 <!-- 跨平台同步 -->
@@ -789,6 +936,18 @@
 
                 <!-- 账号配置 -->
                 <div v-if="currentMenu === 'config'" class="card config-wrap">
+                    <div class="mode-box">
+                        <div class="section-label">使用模式</div>
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <el-radio-group v-model="modeSetting">
+                                <el-radio-button value="manual">手动模式（无 API · 推荐）</el-radio-button>
+                                <el-radio-button value="api">API 模式（已认证公众号）</el-radio-button>
+                            </el-radio-group>
+                            <el-button size="small" type="primary" @click="saveModeSetting" :loading="modeSaving">保存模式</el-button>
+                        </div>
+                        <div class="hint" style="margin-top:8px;">{{ modeSetting === 'manual' ? '手动模式：一键复制排版粘贴到公众号后台，图片保存到本地素材库，定时发布改为发布提醒。' : 'API 模式：调用素材/群发接口自动发布与拉取数据，需要公众号认证并配置 AppID/AppSecret。' }}</div>
+                    </div>
+                    <div class="section-label" style="margin-bottom:12px;">{{ isManual ? 'API 配置（当前手动模式无需填写）' : 'API 配置' }}</div>
                     <div style="margin-bottom:14px;">
                         <label class="field-label" for="cfg-appid">AppID</label>
                         <el-input id="cfg-appid" v-model="cfg.app_id" placeholder="公众号 AppID" clearable></el-input>
@@ -807,7 +966,7 @@
                         <el-button type="primary" @click="saveConfig" :loading="cfgSaving">保存配置</el-button>
                         <el-button @click="refreshToken" :loading="tokenRefreshing">刷新 access_token</el-button>
                     </div>
-                    <div class="hint">也可在根目录 .env 填写 WECHAT_APP_ID / WECHAT_APP_SECRET；AppSecret 加密存储，不返回明文。</div>
+                    <div class="hint">也可用环境变量 WX_APP_ID / WX_APP_SECRET（兼容 WECHAT_ 前缀）；AppSecret 加密存储，不返回明文。手动模式无需配置，仅需使用「一键复制排版」与本地素材库。</div>
                     <div style="margin-top:16px;">
                         <el-button plain @click="openAccountGuide">查看账号配置指南</el-button>
                     </div>
@@ -828,6 +987,103 @@
         <template #footer>
             <el-button @click="showScheduleDialog = false">取消</el-button>
             <el-button type="primary" @click="confirmSchedule">确认创建</el-button>
+        </template>
+    </el-dialog>
+
+    <!-- 访问密码 -->
+    <el-dialog v-model="showPasswordDialog" title="请输入访问密码" width="380px" :close-on-click-modal="false" append-to-body @closed="cancelPassword">
+        <div class="hint" style="margin:0 0 10px;">服务端已启用 WX_ACCESS_PASSWORD，请输入访问密码后继续。</div>
+        <el-input v-model="passwordInput" type="password" show-password placeholder="访问密码" @keyup.enter="submitPassword"></el-input>
+        <template #footer>
+            <el-button @click="cancelPassword">取消</el-button>
+            <el-button type="primary" @click="submitPassword">确定</el-button>
+        </template>
+    </el-dialog>
+
+    <!-- 手动发布提醒编辑 -->
+    <el-dialog v-model="showManualDialog" :title="manualForm.id ? '编辑发布提醒' : '新建发布提醒'" width="500px" append-to-body>
+        <el-form label-width="96px">
+            <el-form-item label="关联图文">
+                <el-select v-model="manualForm.article_id" placeholder="可选：关联本地图文" clearable filterable style="width:100%;" @change="onManualArticleChange">
+                    <el-option v-for="a in articleList" :key="a.id" :label="'#' + a.id + ' ' + (a.title || '(无标题)')" :value="a.id"></el-option>
+                </el-select>
+            </el-form-item>
+            <el-form-item label="提醒标题">
+                <el-input v-model="manualForm.title" placeholder="默认使用关联图文标题" maxlength="120"></el-input>
+            </el-form-item>
+            <el-form-item label="计划发布时间">
+                <el-date-picker v-model="manualForm.plan_time" type="datetime" placeholder="选择计划发布时间"
+                                format="YYYY-MM-DD HH:mm:ss" value-format="YYYY-MM-DD HH:mm:ss" style="width:100%;"></el-date-picker>
+            </el-form-item>
+            <el-form-item label="提前提醒">
+                <el-input-number v-model="manualForm.remind_before" :min="0" :max="1440" :step="5" controls-position="right"></el-input-number>
+                <span class="hint" style="margin-left:8px;">分钟前弹出提醒</span>
+            </el-form-item>
+            <el-form-item label="备注">
+                <el-input v-model="manualForm.note" type="textarea" :rows="2" placeholder="如：需先准备头条封面、同步分发到其他平台"></el-input>
+            </el-form-item>
+        </el-form>
+        <div class="hint" style="margin:0;">无 API 模式仅做提醒，不会自动发布；发布后请回来标记已发布。</div>
+        <template #footer>
+            <el-button @click="showManualDialog = false">取消</el-button>
+            <el-button type="primary" @click="saveManualTask" :loading="manualSaving">保存提醒</el-button>
+        </template>
+    </el-dialog>
+
+    <!-- 标记手动发布完成 -->
+    <el-dialog v-model="showCompleteDialog" title="标记已发布" width="480px" append-to-body>
+        <el-form label-width="96px">
+            <el-form-item label="图文标题">
+                <span>{{ completeForm.title }}</span>
+            </el-form-item>
+            <el-form-item label="已发布链接">
+                <el-input v-model="completeForm.published_url" placeholder="可选：粘贴公众号文章链接，便于后续查看" clearable></el-input>
+            </el-form-item>
+            <el-form-item label="发布备注">
+                <el-input v-model="completeForm.note" type="textarea" :rows="2" placeholder="可选"></el-input>
+            </el-form-item>
+        </el-form>
+        <template #footer>
+            <el-button @click="showCompleteDialog = false">取消</el-button>
+            <el-button type="success" @click="completeManualTask" :loading="manualSaving">已完成发布</el-button>
+        </template>
+    </el-dialog>
+
+    <!-- 发布前检查 -->
+    <el-dialog v-model="showCheckDialog" title="发布前检查" width="720px" append-to-body>
+        <div v-if="checkResult" class="check-summary">
+            <span>正文约 {{ checkResult.stats.chars }} 字</span>
+            <span>{{ checkResult.stats.paragraphs }} 段</span>
+            <span>{{ checkResult.stats.images }} 张图片</span>
+            <span v-if="checkResult.stats.local_images" class="check-warn">其中 {{ checkResult.stats.local_images }} 张为本地图片</span>
+            <span v-if="checkBlockingCount" class="check-bad">需处理 {{ checkBlockingCount }} 项</span>
+            <span v-else style="color:var(--c-success);">未发现阻塞发布的问题</span>
+        </div>
+        <div v-if="checkResult">
+            <div v-if="checkResult.issues.length" class="check-list">
+                <div v-for="(it, idx) in checkResult.issues" :key="idx" class="check-item" :class="'check-' + it.level">
+                    <span class="check-level">{{ it.blocking ? '阻塞' : (it.level === 'warning' ? '建议' : (it.level === 'error' ? '错误' : '提示')) }}</span>
+                    <span>{{ it.message }}</span>
+                </div>
+            </div>
+            <div v-else class="hint" style="margin:8px 0;">没有发现兼容性、标题摘要或敏感词问题。</div>
+            <template v-if="checkResult.images.length">
+                <div class="section-label" style="margin-top:14px;">正文图片清单（复制排版后需在公众号后台逐张上传替换）</div>
+                <div class="check-images">
+                    <div v-for="img in checkResult.images" :key="img.index" class="check-image">
+                        <img :src="img.src" :alt="'第' + img.index + '张图片'" loading="lazy">
+                        <div class="check-image-meta">
+                            <div>第 {{ img.index }} 张 · {{ img.kind === 'local' ? '本地/临时图片' : (img.kind === 'remote' ? '外链图片' : '微信图片') }}</div>
+                            <el-button v-if="img.src && !img.src.startsWith('data:')" size="small" text type="primary"
+                                       @click="copyImageToClipboard(img.src)">复制图片</el-button>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+        <template #footer>
+            <el-button @click="showCheckDialog = false">关闭</el-button>
+            <el-button type="primary" @click="doCopyContent" :disabled="!checkResult">{{ checkBlockingCount ? '仍然复制排版' : '复制排版' }}</el-button>
         </template>
     </el-dialog>
 
@@ -880,13 +1136,18 @@
                     <div class="tpl-field" style="flex:1;min-width:160px;"><label>说明</label>
                         <el-input v-model="tplForm.desc" size="small" placeholder="适用场景"></el-input></div>
                 </div>
-                <div class="section-label">CSS 样式项 <span style="font-weight:400;color:var(--c-text-4);">（留空则继承基础主题；仅支持内联样式属性）</span></div>
-                <el-form label-width="72px" size="small">
-                    <el-form-item v-for="f in tplFields" :key="f.key" :label="f.label">
-                        <el-input v-model="tplForm.styles[f.key]" :placeholder="f.hint"></el-input>
-                    </el-form-item>
-                </el-form>
-                <div class="section-label" style="margin-top:10px;">样式实时预览</div>
+                <div class="section-label">CSS 样式项 <span style="font-weight:400;color:var(--c-text-4);">（留空则继承基础主题；仅支持公众号兼容的内联样式属性）</span></div>
+                <div class="tpl-fields-scroll">
+                    <div v-for="g in tplFieldGroups" :key="g.title" class="tpl-field-group">
+                        <div class="section-label">{{ g.title }}</div>
+                        <el-form label-width="86px" size="small">
+                            <el-form-item v-for="f in g.fields" :key="f.key" :label="f.label">
+                                <el-input v-model="tplForm.styles[f.key]" :placeholder="f.hint"></el-input>
+                            </el-form-item>
+                        </el-form>
+                    </div>
+                </div>
+                <div class="section-label" style="margin-top:10px;">样式实时预览 <span style="font-weight:400;color:var(--c-text-4);">（标题 / 强调 / 链接 / 列表 / 引用 / 图注 / 代码 / 表格）</span></div>
                 <div class="phone-content tpl-preview" :style="tplPreviewStyle" v-html="tplSampleHtml"></div>
                 <div class="json-import">
                     <div class="json-import-head">
@@ -912,17 +1173,21 @@
             <h3>1. 基本用法</h3>
             <p>点击编辑区「自定义模板」→「新建模板」，填写模板 Key、名称、选择继承的基础主题，再按需覆盖 CSS 样式项即可保存。保存后在编辑区主题下拉框选择该模板，点「一键排版优化」或切换 Markdown 主题即可应用。</p>
             <h3>2. 模板 Key 规则</h3>
-            <p>仅允许英文字母、数字、下划线、连字符（如 <code>weekly_col</code>）；不可与内置主题 <code>simple / tech / literary / finance</code> 重名。修改已使用模板后，需重新应用一次才会更新已有文章。</p>
+            <p>仅允许英文字母、数字、下划线、连字符（如 <code>weekly_col</code>）；不可与内置主题 <code>simple / tech / literary / finance / business / minimal / fresh / warm / guofeng / academic / geek / news</code> 重名。修改已使用模板后，需重新应用一次才会更新已有文章。</p>
             <h3>3. 可配置样式项</h3>
             <ul>
                 <li><code>body</code>：外层容器（字号、行高、正文色、对齐、字间距）</li>
                 <li><code>p</code>：段落间距</li>
-                <li><code>h2 / h3</code>：标题与小标题（字号、颜色、边框或下划线）</li>
-                <li><code>quote</code>：引用块（左边框、背景、内边距）</li>
-                <li><code>img</code>：图片（居中、圆角、宽度）</li>
+                <li><code>h1 / h2 / h3 / h4</code>：一级至四级标题（字号、颜色、边框、背景等）</li>
+                <li><code>strong / em</code>：加粗与斜体强调</li>
+                <li><code>a</code>：超链接颜色与下划线</li>
+                <li><code>quote / quote_p</code>：引用块与引用内文字</li>
+                <li><code>ul / ol / li</code>：无序列表、有序列表与列表项</li>
+                <li><code>img / figcaption</code>：图片与图注</li>
                 <li><code>hr</code>：分割线</li>
-                <li><code>code / pre</code>：行内代码与代码块</li>
-                <li><code>accent</code>：主题强调色（用于界面标识）</li>
+                <li><code>code / pre / pre_code</code>：行内代码、代码块与代码块内文字</li>
+                <li><code>table / th / td</code>：表格、表头与单元格</li>
+                <li><code>accent</code>：主题强调色（用于界面标识与默认链接色）</li>
             </ul>
             <h3>4. 样式写法建议</h3>
             <p>使用标准 CSS 内联属性（如 <code>font-size:15px;line-height:1.8;color:#3f3f3f;</code>），以英文分号结尾；避免使用 class、id、外部字体或 <code>position:fixed</code>（公众号后台会过滤）。正文推荐 14–16px、行高 1.6–2.0、两端对齐，图片设置 <code>max-width:100%;display:block;margin:12px auto;</code> 保证居中。</p>
@@ -1039,6 +1304,23 @@ createApp({
         const articleList = ref([]);
         const publishList = ref([]);
         const materialList = ref([]);
+        const localImages = ref([]);
+        const localUploading = ref(false);
+        const appMode = ref('manual');
+        const modeSetting = ref('manual');
+        const modeSaving = ref(false);
+        const articleSearch = ref('');
+        const manualTasks = ref([]);
+        const showManualDialog = ref(false);
+        const showCompleteDialog = ref(false);
+        const showCheckDialog = ref(false);
+        const manualSaving = ref(false);
+        const manualForm = reactive({ id: null, article_id: null, title: '', plan_time: '', remind_before: 15, note: '' });
+        const completeForm = reactive({ id: null, title: '', published_url: '', note: '' });
+        const checkResult = ref(null);
+        const showPasswordDialog = ref(false);
+        const passwordInput = ref('');
+        let resolvePassword = null;
         const recordStatus = ref('');
         const statsBegin = ref('');
         const statsEnd = ref('');
@@ -1072,32 +1354,72 @@ createApp({
         const showTemplateGuide = ref(false);
         const showAccountGuide = ref(false);
         const builtinThemes = ref([
-            {key:'simple', name:'简约'}, {key:'tech', name:'科技'},
-            {key:'literary', name:'文艺'}, {key:'finance', name:'财经'}
+            {key:'simple', name:'简约'}, {key:'tech', name:'科技'}, {key:'literary', name:'文艺'},
+            {key:'finance', name:'财经'}, {key:'business', name:'商务'}, {key:'minimal', name:'极简黑'},
+            {key:'fresh', name:'清新'}, {key:'warm', name:'暖阳'}, {key:'guofeng', name:'国风'},
+            {key:'academic', name:'学术'}, {key:'geek', name:'极客'}, {key:'news', name:'资讯'}
         ]);
-        const tplFields = [
-            {key:'body', label:'正文容器', hint:'font-size:15px;line-height:1.75;color:#3f3f3f;text-align:justify;'},
-            {key:'p', label:'段落', hint:'margin:0 0 1.5em;'},
-            {key:'h2', label:'标题', hint:'font-size:18px;font-weight:bold;color:#191919;margin:1.8em 0 .8em;'},
-            {key:'h3', label:'小标题', hint:'font-size:16px;font-weight:bold;color:#333;margin:1.5em 0 .6em;'},
-            {key:'quote', label:'引用', hint:'border-left:4px solid #999;background:#fafafa;padding:10px 14px;'},
-            {key:'img', label:'图片', hint:'max-width:100%;display:block;margin:12px auto;'},
-            {key:'hr', label:'分割线', hint:'border:none;border-top:1px solid #e8e8e8;margin:1.8em 0;'},
-            {key:'code', label:'行内代码', hint:'background:#f5f5f5;padding:2px 5px;border-radius:3px;'},
-            {key:'pre', label:'代码块', hint:'background:#f7f7f7;padding:12px;border-radius:4px;'},
-            {key:'accent', label:'强调色', hint:'#333333'}
+        const tplFieldGroups = [
+            {title:'文字与标题', fields:[
+                {key:'body', label:'正文容器', hint:'font-size:15px;line-height:1.75;color:#3f3f3f;text-align:justify;'},
+                {key:'p', label:'段落', hint:'margin:0 0 1.5em;'},
+                {key:'h1', label:'一级标题', hint:'font-size:22px;font-weight:bold;color:#191919;margin:1.6em 0 .8em;'},
+                {key:'h2', label:'二级标题', hint:'font-size:18px;font-weight:bold;color:#191919;margin:1.8em 0 .8em;'},
+                {key:'h3', label:'三级标题', hint:'font-size:16px;font-weight:bold;color:#333;margin:1.5em 0 .6em;'},
+                {key:'h4', label:'四级标题', hint:'font-size:15px;font-weight:bold;color:#333;margin:1.3em 0 .5em;'},
+                {key:'strong', label:'加粗文字', hint:'font-weight:bold;color:#191919;'},
+                {key:'em', label:'斜体强调', hint:'font-style:italic;color:inherit;'},
+                {key:'a', label:'超链接', hint:'color:#1677ff;text-decoration:underline;'},
+                {key:'accent', label:'强调色', hint:'#333333（同时作为默认链接色）'},
+            ]},
+            {title:'引用、列表与图片', fields:[
+                {key:'quote', label:'引用块', hint:'border-left:4px solid #999;background:#fafafa;padding:10px 14px;'},
+                {key:'quote_p', label:'引用内文字', hint:'margin:0;font-size:14px;line-height:1.75;color:inherit;'},
+                {key:'ul', label:'无序列表', hint:'margin:0 0 1.5em;padding-left:1.8em;list-style:disc;'},
+                {key:'ol', label:'有序列表', hint:'margin:0 0 1.5em;padding-left:1.8em;list-style:decimal;'},
+                {key:'li', label:'列表项', hint:'margin:0 0 .5em;line-height:1.75;'},
+                {key:'img', label:'图片', hint:'max-width:100%;display:block;margin:12px auto;border-radius:4px;'},
+                {key:'figcaption', label:'图片图注', hint:'font-size:12px;color:#999;text-align:center;margin:-4px 0 1.4em;'},
+                {key:'hr', label:'分割线', hint:'border:none;border-top:1px solid #e8e8e8;margin:1.8em 0;'},
+            ]},
+            {title:'代码与表格', fields:[
+                {key:'code', label:'行内代码', hint:'background:#f5f5f5;padding:2px 5px;border-radius:3px;'},
+                {key:'pre', label:'代码块', hint:'background:#f7f7f7;padding:12px;border-radius:4px;overflow-x:auto;'},
+                {key:'pre_code', label:'代码块内文字', hint:'background:transparent;color:inherit;padding:0;font-size:13px;'},
+                {key:'table', label:'表格', hint:'width:100%;border-collapse:collapse;margin:1.2em 0;font-size:14px;'},
+                {key:'th', label:'表头单元格', hint:'border:1px solid #d9d9d9;padding:6px 8px;background:#f7f7f7;text-align:left;'},
+                {key:'td', label:'表格单元格', hint:'border:1px solid #d9d9d9;padding:6px 8px;'},
+            ]},
         ];
+        const tplFields = tplFieldGroups.flatMap(g => g.fields);
         const tplForm = reactive({ key: '', name: '', desc: '', accent: '#333333', base: 'simple', builtin: true, styles: {} });
         const tplJsonText = ref('');
+        const escAttr = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         const tplPreviewStyle = computed(() =>
             (tplForm.styles.body || 'font-size:15px;line-height:1.75;color:#3f3f3f;text-align:justify;').trim());
         const tplSampleHtml = computed(() => {
-            const st = (k, fb) => (tplForm.styles[k] || '').trim() || fb;
-            return `<section style="${tplPreviewStyle.value}">` +
-                `<h2 style="${st('h2','font-size:18px;font-weight:bold;color:#191919;margin:1.8em 0 .8em;')}">示例标题样式</h2>` +
-                `<p style="${st('p','margin:0 0 1.5em;')}${tplPreviewStyle.value}">这是一段用于预览自定义模板的正文，支持 <strong>加粗</strong> 与两端对齐效果。</p>` +
-                `<blockquote style="${st('quote','border-left:4px solid #999;background:#fafafa;padding:10px 14px;')}">` +
-                `<p style="margin:0;color:inherit;">这是引用块样式示例。</p></blockquote></section>`;
+            const st = (k, fb) => escAttr((tplForm.styles[k] || '').trim() || fb);
+            const body = st('body', 'font-size:15px;line-height:1.75;color:#3f3f3f;text-align:justify;letter-spacing:.5px;');
+            return `<section style="${body}">` +
+                `<h1 style="${st('h1','font-size:22px;font-weight:bold;color:#191919;line-height:1.4;margin:1.6em 0 .8em;')}">一级标题 H1 示例</h1>` +
+                `<h2 style="${st('h2','font-size:18px;font-weight:bold;color:#191919;line-height:1.5;margin:1.8em 0 .8em;padding-left:10px;border-left:3px solid #333;')}">二级标题 H2 示例</h2>` +
+                `<h3 style="${st('h3','font-size:16px;font-weight:bold;color:#333;line-height:1.5;margin:1.5em 0 .6em;')}">三级标题 H3</h3>` +
+                `<h4 style="${st('h4','font-size:15px;font-weight:bold;color:#333;line-height:1.6;margin:1.3em 0 .5em;')}">四级标题 H4</h4>` +
+                `<p style="${st('p','margin:0 0 1.5em;')}${body}">正文预览，包含 <strong style="${st('strong','font-weight:bold;color:#191919;')}">加粗文字</strong>、<em style="${st('em','font-style:italic;color:inherit;')}">斜体强调</em> 与 <a href="#" style="${st('a','color:#333;text-decoration:underline;')}">超链接样式</a>。</p>` +
+                `<blockquote style="${st('quote','margin:1.2em 0;padding:10px 14px;border-left:4px solid #999;background:#fafafa;color:#666;')}"><p style="${st('quote_p','margin:0;font-size:14px;line-height:1.75;color:inherit;text-align:justify;')}">引用块与引用内文字样式示例。</p></blockquote>` +
+                `<ul style="${st('ul','margin:0 0 1.5em;padding-left:1.8em;list-style:disc;')}"><li style="${st('li','margin:0 0 .5em;line-height:1.75;')}">无序列表项一</li><li style="${st('li','margin:0 0 .5em;line-height:1.75;')}">无序列表项二</li></ul>` +
+                `<ol style="${st('ol','margin:0 0 1.5em;padding-left:1.8em;list-style:decimal;')}"><li style="${st('li','margin:0 0 .5em;line-height:1.75;')}">有序列表项一</li></ol>` +
+                `<div style="${st('img','max-width:100%;display:block;margin:12px auto;border-radius:4px;')}min-height:56px;line-height:56px;text-align:center;background:#f2f2f2;color:#999;">图片样式占位</div>` +
+                `<figcaption style="${st('figcaption','font-size:12px;color:#999;text-align:center;line-height:1.6;margin:-4px 0 1.4em;')}">图片图注样式示例</figcaption>` +
+                `<p style="${st('p','margin:0 0 1.5em;')}${body}">行内代码：<code style="${st('code','background:#f5f5f5;padding:2px 5px;border-radius:3px;font-size:14px;')}">npm run dev</code></p>` +
+                `<pre style="${st('pre','background:#f7f7f7;padding:12px;border-radius:4px;overflow-x:auto;font-size:13px;line-height:1.6;')}"><code style="${st('pre_code','background:transparent;color:inherit;padding:0;font-size:13px;line-height:1.6;')}">function hello() {\n  return "wechat";\n}</code></pre>` +
+                `<table style="${st('table','width:100%;border-collapse:collapse;margin:1.2em 0;font-size:14px;')}"><thead><tr>` +
+                `<th style="${st('th','border:1px solid #d9d9d9;padding:6px 8px;background:#f7f7f7;text-align:left;')}">表头 A</th>` +
+                `<th style="${st('th','border:1px solid #d9d9d9;padding:6px 8px;background:#f7f7f7;text-align:left;')}">表头 B</th></tr></thead><tbody><tr>` +
+                `<td style="${st('td','border:1px solid #d9d9d9;padding:6px 8px;')}">单元格 1</td>` +
+                `<td style="${st('td','border:1px solid #d9d9d9;padding:6px 8px;')}">单元格 2</td></tr></tbody></table>` +
+                `<hr style="${st('hr','border:none;border-top:1px solid #e8e8e8;margin:1.8em 0;')}">` +
+                `</section>`;
         });
         const editMode = ref('rich');
         const markdownText = ref('');
@@ -1126,6 +1448,10 @@ createApp({
         const aiResultLabel = ref('');
         const aiProofErrors = ref([]);
         const aiLoading = ref(false);
+        const aiResultHtml = ref('');
+        const aiCfg = reactive({ base_url: '', api_key: '', model: 'gpt-4o-mini' });
+        const aiCfgStatus = ref('');
+        const aiCfgSaving = ref(false);
 
         const platformArticleId = ref(null);
         const platformKey = ref('zhihu');
@@ -1136,9 +1462,46 @@ createApp({
         const msg = reactive({ text: '', ok: true });
 
         const form = reactive({
-            id: null, title: '', author: '', digest: '', content: '',
+            id: null, title: '', author: '', digest: '', tags: '', content: '', markdown_text: '',
             cover_media_id: '', cover_url: '', wx_media_id: '', status: 0
         });
+        const noPermissionHint = ref('');
+        const isManual = computed(() => appMode.value === 'manual');
+        const coverUploadAction = computed(() => isManual.value ? '/api/local-images/upload' : '/api/material/cover');
+        const pendingManualCount = computed(() => manualTasks.value.filter(t => t.status === 0).length);
+        const checkBlockingCount = computed(() =>
+            checkResult.value ? checkResult.value.issues.filter(it => it.blocking || it.level === 'error').length : 0);
+        const manualStatusText = (t) => t.status === 1 ? '已发布' : (t.status === 2 ? '已取消' : (new Date((t.plan_time || '').replace(/-/g, '/')) <= new Date() ? '已到期' : '待提醒'));
+        const manualStatusClass = (t) => t.status === 1 ? 'success' : (t.status === 2 ? 'error' : (manualStatusText(t) === '已到期' ? 'warning' : 'info'));
+
+        async function loadSettings() {
+            try {
+                const data = await api('/api/settings');
+                appMode.value = data.mode === 'api' ? 'api' : 'manual';
+                modeSetting.value = appMode.value;
+            } catch (e) { appMode.value = 'manual'; modeSetting.value = 'manual'; }
+        }
+
+        async function saveModeSetting() {
+            modeSaving.value = true;
+            try {
+                const data = await api('/api/settings', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ mode: modeSetting.value })
+                });
+                appMode.value = data.mode;
+                notify(data.msg + '：' + (appMode.value === 'manual' ? '手动模式' : 'API 模式'));
+            } catch (e) { notify('保存模式失败：' + e.message, false); }
+            finally { modeSaving.value = false; }
+        }
+        const isNoPermission = (err) => {
+            const d = err && err.detail;
+            return !!(d && typeof d === 'object' && (d.code === 48001 || d.suggestion === 'copy_layout'));
+        };
+        const showNoPermissionHint = (msg) => {
+            noPermissionHint.value = msg;
+            notify(msg, false);
+        };
 
         let editor = null;
         let autoSaveTimer = null;
@@ -1175,11 +1538,12 @@ createApp({
             currentMenu.value = menu;
             if (menu === 'list') loadArticles();
             else if (menu === 'bundle') { loadBundles(); loadMaterials(); }
-            else if (menu === 'publish') loadPublishList();
-            else if (menu === 'materials') loadMaterials();
+            else if (menu === 'publish') { if (isManual.value) loadManualTasks(); else loadPublishList(); }
+            else if (menu === 'materials') { loadLocalImages(); if (!isManual.value) loadMaterials(); }
             else if (menu === 'stats') { loadRanking(); loadBestTime(); }
             else if (menu === 'sync') { loadArticles(); loadPlatforms(); loadPlatformRecords(); }
             else if (menu === 'config') loadConfig();
+            else if (menu === 'ai') loadAiConfig();
         }
 
         function renderMarkdownPreview() {
@@ -1199,15 +1563,59 @@ createApp({
             }, 200);
         }
 
+        let accessPassword = '';
+        try { accessPassword = sessionStorage.getItem('wxp-access-password') || ''; } catch (e) {}
+
+        function askPassword() {
+            passwordInput.value = '';
+            showPasswordDialog.value = true;
+            return new Promise((resolve) => { resolvePassword = resolve; });
+        }
+
+        function submitPassword() {
+            showPasswordDialog.value = false;
+            const v = (passwordInput.value || '').trim();
+            if (resolvePassword) { const r = resolvePassword; resolvePassword = null; r(v); }
+        }
+
+        function cancelPassword() {
+            showPasswordDialog.value = false;
+            if (resolvePassword) { const r = resolvePassword; resolvePassword = null; r(''); }
+        }
+
         async function api(url, options = {}) {
-            const res = await fetch(url, options);
+            const doFetch = () => {
+                const headers = new Headers(options.headers || {});
+                if (accessPassword) headers.set('X-Access-Password', accessPassword);
+                return fetch(url, Object.assign({}, options, { headers }));
+            };
+            let res = await doFetch();
+            if (res.status === 401) {
+                const pwd = (await askPassword()).trim();
+                if (pwd) {
+                    accessPassword = pwd;
+                    try { sessionStorage.setItem('wxp-access-password', pwd); } catch (e) {}
+                    res = await doFetch();
+                }
+            }
             let data;
             try { data = await res.json(); } catch (e) { data = {}; }
             if (!res.ok) {
                 const detail = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail || data);
-                throw new Error(detail);
+                const err = new Error(detail);
+                err.detail = data.detail;
+                throw err;
             }
             return data;
+        }
+
+        async function uploadEditorImage(file) {
+            const fd = new FormData();
+            fd.append('file', file);
+            if (!isManual.value && form.id) fd.append('article_id', String(form.id));
+            const res = await api(isManual.value ? '/api/local-images/upload' : '/api/material/upload_image', { method: 'POST', body: fd });
+            if (isManual.value) loadLocalImages();
+            return res.url || '';
         }
 
         // 简易富文本降级编辑器：CDN 不可用或 wangEditor 初始化异常时仍能正常录入正文
@@ -1249,12 +1657,9 @@ createApp({
             imgInput.addEventListener('change', async () => {
                 const file = imgInput.files && imgInput.files[0];
                 if (!file) return;
-                const fd = new FormData();
-                fd.append('file', file);
-                if (form.id) fd.append('article_id', String(form.id));
                 try {
-                    const res = await api('/api/material/upload_image', { method: 'POST', body: fd });
-                    document.execCommand('insertImage', false, res.url || '');
+                    const url = await uploadEditorImage(file);
+                    document.execCommand('insertImage', false, url || '');
                     form.content = box.innerHTML;
                 } catch (err) {
                     notify('图片上传失败：' + err.message, false);
@@ -1286,11 +1691,14 @@ createApp({
                             placeholder: '开始编辑公众号图文...',
                             MENU_CONF: {
                                 uploadImage: {
-                                    server: '/api/material/upload_image',
-                                    fieldName: 'file',
-                                    customParams: () => ({ article_id: form.id || '' }),
-                                    formatUrl: (res) => res.url || '',
-                                    onError: (err) => notify('图片上传失败：' + (err.message || err), false)
+                                    customUpload: async (file, insertFn) => {
+                                        try {
+                                            const url = await uploadEditorImage(file);
+                                            if (url) insertFn(url, '', url);
+                                        } catch (err) {
+                                            notify('图片上传失败：' + (err.message || err), false);
+                                        }
+                                    }
                                 }
                             },
                             onChange(ed) { form.content = ed.getHtml(); }
@@ -1339,7 +1747,9 @@ createApp({
                 title: form.title.trim(),
                 author: form.author.trim(),
                 digest: form.digest.trim(),
+                tags: (form.tags || '').trim(),
                 content,
+                markdown_text: editMode.value === 'markdown' && markdownText.value.trim() ? markdownText.value : '',
                 cover_media_id: form.cover_media_id || '',
                 cover_url: form.cover_url || ''
             };
@@ -1403,20 +1813,39 @@ createApp({
 
         function handleCoverUpload(res) {
             coverUploading.value = false;
-            if (!res || !res.media_id) {
-                notify('封面上传失败：未返回 media_id', false);
+            if (!res || (!res.media_id && !(isManual.value && res.url))) {
+                notify(isManual.value ? '封面上传失败：未返回图片地址' : '封面上传失败：未返回 media_id', false);
                 return;
             }
-            form.cover_media_id = res.media_id;
+            form.cover_media_id = res.media_id || '';
             form.cover_url = res.url || '';
-            notify('封面上传成功');
+            if (isManual.value) loadLocalImages();
+            notify(isManual.value ? '封面已保存到本地素材库，请发布时在公众号后台上传' : '封面上传成功');
         }
 
-        function handleCoverUploadError(err) {
+        function handleCoverUploadError(err, uploadFile) {
             coverUploading.value = false;
             let detail = '上传失败';
-            if (err && err.message) detail = err.message;
-            else if (err && err.response && err.response.detail) detail = err.response.detail;
+            let payload = null;
+            try {
+                const body = err && err.response ? err.response : (err && err.body ? err.body : null);
+                if (body) payload = typeof body === 'string' ? JSON.parse(body) : body;
+            } catch (e) { /* ignore */ }
+            if (payload && payload.detail) detail = payload.detail;
+            else if (err && err.message) detail = err.message;
+            const noPerm = isNoPermission({ detail: payload && payload.detail }) || isNoPermission(err);
+            if (noPerm) {
+                // 无素材权限时保留本地预览，方便人工在公众号后台上传同一张封面
+                const raw = uploadFile && uploadFile.raw;
+                if (raw && raw.type && raw.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = () => { form.cover_url = reader.result; form.cover_media_id = ''; };
+                    reader.readAsDataURL(raw);
+                }
+                showNoPermissionHint(typeof detail === 'object' ? (detail.message || '当前公众号无素材接口权限（48001），请点「一键复制排版」粘贴到公众号后台。') : detail);
+                return;
+            }
+            if (typeof detail === 'object') detail = detail.message || JSON.stringify(detail);
             // 后端错误消息含异常类型前缀，展示时清理
             detail = String(detail).replace(/^(RuntimeError|WeChatClientException|WeChatException|Exception):\s*/, '');
             notify('封面上传失败：' + detail, false);
@@ -1447,7 +1876,13 @@ createApp({
                 form.status = 1;
                 await loadArticles();
                 notify('同步到微信素材库成功');
-            } catch (e) { notify('同步失败：' + e.message, false); }
+            } catch (e) {
+                if (isNoPermission(e)) {
+                    showNoPermissionHint('同步失败：当前公众号无素材/群发接口权限（48001）。请使用「一键复制排版」粘贴到公众号后台并手动上传封面图。');
+                } else {
+                    notify('同步失败：' + e.message, false);
+                }
+            }
             finally { syncing.value = false; }
         }
 
@@ -1526,7 +1961,7 @@ createApp({
                 form.content = res.html;
                 contentStyled.value = true;
                 editMode.value = 'markdown';
-                markdownText.value = htmlToText(res.html);
+                markdownText.value = '';
                 renderMarkdownPreview();
                 notify('已应用「' + (themes.value.find(t => t.key === themeKey.value)?.name || themeKey.value) + '」排版主题');
             } catch (e) { notify('应用主题失败：' + e.message, false); }
@@ -1544,7 +1979,7 @@ createApp({
                 form.content = res.html;
                 contentStyled.value = true;
                 editMode.value = 'markdown';
-                markdownText.value = htmlToText(res.html);
+                markdownText.value = '';
                 renderMarkdownPreview();
                 notify('已一键优化排版：段落、图片居中、两端对齐与字号色值已统一');
             } catch (e) { notify('排版优化失败：' + e.message, false); }
@@ -1573,70 +2008,138 @@ createApp({
         }
 
         async function copyContent() {
-            const preview = document.querySelector('.phone-content');
-            if (!preview) return;
-            // 优先使用后端内联样式 HTML，保证粘贴到公众号后台零失真
             try {
-                const source = editMode.value === 'markdown' && markdownText.value.trim()
-                    ? markdownPreview.value : form.content;
+                const payload = await getPayload();
+                const data = await api('/api/content/check', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ title: form.title || '', digest: form.digest || '', content: payload.content || '' })
+                });
+                checkResult.value = data;
+                if (data.issues.some(it => it.blocking || it.level === 'error')) {
+                    showCheckDialog.value = true;
+                    return;
+                }
+            } catch (e) { /* 检查失败不阻止复制 */ }
+            await doCopyContent();
+        }
+
+        async function openCheckDialog() {
+            try {
+                const payload = await getPayload();
+                checkResult.value = await api('/api/content/check', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ title: form.title || '', digest: form.digest || '', content: payload.content || '' })
+                });
+                showCheckDialog.value = true;
+            } catch (e) { notify('发布检查失败：' + e.message, false); }
+        }
+
+        async function doCopyContent() {
+            showCheckDialog.value = false;
+            // 统一走后端内联样式 HTML；Markdown 模式必须传 markdownText，不能用未套主题的 markdownPreview
+            let html = '';
+            try {
+                const payload = await getPayload();
                 const res = await api('/api/format/optimize', {
                     method: 'POST', headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ content: source, theme: themeKey.value })
+                    body: JSON.stringify({ content: payload.content, theme: themeKey.value })
                 });
-                if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
+                html = res.html || '';
+            } catch (e) {
+                notify('排版生成失败：' + e.message, false);
+                return;
+            }
+            if (!html.trim()) { notify('正文为空，无法复制', false); return; }
+
+            // 微信编辑器对 <strong>/<em> 后紧跟中文句号、冒号时容易误拆段落，
+            // 且两端对齐/字间距会触发标点悬挂；复制时统一规整为最兼容的 span 行内样式，
+            // 同时合并保留模板配置的加粗/斜体颜色样式
+            html = html
+                .replace(/<(strong|b|em|i)\b([^>]*)>/gi, (m, tag, attrs) => {
+                    const prefix = (tag.toLowerCase() === 'strong' || tag.toLowerCase() === 'b')
+                        ? 'font-weight:bold;' : 'font-style:italic;';
+                    const sm = attrs.match(/\sstyle\s*=\s*(["'])(.*?)\1/i);
+                    const rest = attrs.replace(/\sstyle\s*=\s*(["']).*?\1/i, '');
+                    const orig = sm ? sm[2].replace(/font-(?:weight|style)\s*:\s*[^;]+;?/gi, '') : '';
+                    return `<span${rest} style="${prefix}${orig}">`;
+                })
+                .replace(/<\/(?:strong|b|em|i)>/gi, '</span>')
+                .replace(/text-align\s*:\s*justify\s*;?/gi, '')
+                .replace(/letter-spacing\s*:\s*[^;]+;?/gi, '')
+                // 去掉 HTML 源码中的换行：部分编辑器会把源码 \n 当成额外换行插入
+                .replace(/>\s*\n\s*</g, '><')
+                // 微信编辑器会在「行内标签结束 + 中文标点」边界误插换行，
+                // 把紧跟加粗/斜体 span 的标点并入该 span 并用 normal 抵消字重，消除标签边界
+                .replace(/(<span[^>]*style="font-(?:weight:bold|style:italic);[^"]*"[^>]*>[^<]*)<\/span>([。：，；！？、）】》"'])/g,
+                         '$1<span style="font-weight:normal;font-style:normal;">$2</span></span>')
+                .replace(/([。：，；！？、）】》"'])(<span[^>]*style="font-(?:weight:bold|style:italic);[^"]*"[^>]*>)/g,
+                         '<span style="font-weight:normal;font-style:normal;">$1</span>$2');
+
+            // text/plain 必须与 HTML 段落结构对齐：去掉所有标签会粘成一整行，
+            // 微信后台按中文句号自动分句，表现为「句号后自动回车」
+            const plain = htmlToText(html);
+
+            // 策略 1：Clipboard API 同时写入 text/html 与 text/plain
+            if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
+                try {
                     await navigator.clipboard.write([
                         new ClipboardItem({
-                            'text/html': new Blob([res.html], {type: 'text/html'}),
-                            'text/plain': new Blob([res.html.replace(/<[^>]+>/g, '')], {type: 'text/plain'})
+                            'text/html': new Blob([html], {type: 'text/html'}),
+                            'text/plain': new Blob([plain], {type: 'text/plain'})
                         })
                     ]);
                     notify('排版已复制，直接粘贴到公众号后台即可');
                     return;
-                }
-            } catch (e) { /* 回退到 DOM 选区复制 */ }
-            if (!preview) return;
-            const clone = preview.cloneNode(true);
-            // 将正文排版样式内联到每个元素，确保复制到公众号后台不丢失
-            const applyInline = (node) => {
-                if (node.nodeType !== 1) return;
-                const tag = node.tagName.toUpperCase();
-                const cs = window.getComputedStyle(node);
-                node.style.fontSize = cs.fontSize;
-                node.style.lineHeight = cs.lineHeight;
-                node.style.color = cs.color;
-                node.style.textAlign = cs.textAlign;
-                if (tag === 'P') node.style.marginBottom = '1.5em';
-                if (tag === 'IMG') { node.style.maxWidth = '100%'; node.style.display = 'block'; node.style.margin = '12px auto'; }
-                if (tag === 'H1' || tag === 'H2' || tag === 'H3') { node.style.fontSize = '18px'; node.style.margin = '1.8em 0 0.8em'; node.style.fontWeight = 'bold'; }
-                if (tag === 'BLOCKQUOTE') { node.style.borderLeft = '4px solid #07c160'; node.style.padding = '10px 12px'; node.style.background = '#f9f9f9'; }
-                node.childNodes.forEach(applyInline);
-            };
-            applyInline(clone);
+                } catch (e) { /* 回退到选区复制 */ }
+            }
+
+            // 策略 2：DOM 选区 + execCommand('copy')，不依赖 HTTPS/安全上下文
             const holder = document.createElement('div');
-            holder.style.position = 'fixed'; holder.style.left = '-9999px';
-            holder.appendChild(clone);
+            holder.innerHTML = html;
+            holder.style.position = 'fixed';
+            holder.style.top = '0';
+            holder.style.left = '0';
+            holder.style.width = '677px';
+            holder.style.opacity = '0';
+            holder.style.pointerEvents = 'none';
+            holder.style.zIndex = '-1';
             document.body.appendChild(holder);
+            let ok = false;
             try {
                 const range = document.createRange();
                 range.selectNodeContents(holder);
                 const sel = window.getSelection();
                 sel.removeAllRanges();
                 sel.addRange(range);
-                const ok = navigator.clipboard && navigator.clipboard.write
-                    ? await navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([clone.outerHTML], {type:'text/html'})})]).then(() => true).catch(() => false)
-                    : false;
-                if (!ok) document.execCommand('copy');
+                holder.focus();
+                ok = document.execCommand('copy');
                 sel.removeAllRanges();
+            } catch (e) { /* ignore */ }
+            finally { document.body.removeChild(holder); }
+            if (ok) {
                 notify('排版已复制，直接粘贴到公众号后台即可');
-            } catch (e) {
-                notify('复制失败，请手动选中预览内容复制', false);
-            } finally {
-                document.body.removeChild(holder);
+            } else {
+                // 策略 3：打开带样式 HTML 预览，供手动全选复制
+                const win = window.open('', '_blank');
+                if (win) {
+                    win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>公众号排版复制</title>' +
+                        '<style>body{max-width:677px;margin:24px auto;padding:0 16px;font-family:sans-serif;}' +
+                        '#tip{position:sticky;top:0;background:#fff7e6;padding:10px;border:1px solid #faad14;margin-bottom:16px;}</style>' +
+                        '</head><body><div id="tip">请按 Ctrl+A 全选，再 Ctrl+C 复制，然后粘贴到公众号后台</div>' +
+                        html + '</body></html>');
+                    win.document.close();
+                    notify('已打开排版预览，请全选复制后粘贴到公众号后台');
+                } else {
+                    notify('复制失败，请允许弹窗或使用「导出 HTML」后打开复制', false);
+                }
             }
         }
 
         async function loadArticles() {
-            try { articleList.value = await api('/api/article/list'); } catch (e) { /* ignore */ }
+            try {
+                const q = (articleSearch.value || '').trim();
+                articleList.value = await api('/api/article/list' + (q ? '?q=' + encodeURIComponent(q) : ''));
+            } catch (e) { /* ignore */ }
         }
 
         async function editArticle(id) {
@@ -1644,15 +2147,16 @@ createApp({
                 const a = await api('/api/article/' + id);
                 Object.assign(form, a);
                 currentMenu.value = 'edit';
-                markdownText.value = '';
                 const hasInlineStyle = /\sstyle\s*=\s*["']/.test(a.content || '');
-                if (hasInlineStyle) {
-                    // 带内联样式的排版内容：不经过 wangEditor（会剥离样式），直接用预览展示
+                const savedMarkdown = a.markdown_text || '';
+                if (savedMarkdown || hasInlineStyle) {
+                    // 优先还原保存时的 Markdown 原文（保留 # * 等标记），旧数据用 htmlToText 兜底
                     contentStyled.value = true;
                     editMode.value = 'markdown';
-                    markdownText.value = htmlToText(a.content || '');
+                    markdownText.value = savedMarkdown || htmlToText(a.content || '');
                     renderMarkdownPreview();
                 } else {
+                    markdownText.value = '';
                     contentStyled.value = false;
                     editMode.value = 'rich';
                     await nextTick();
@@ -1662,7 +2166,7 @@ createApp({
         }
 
         async function createNew() {
-            Object.assign(form, { id: null, title: '', author: '', digest: '', content: '',
+            Object.assign(form, { id: null, title: '', author: '', digest: '', tags: '', content: '', markdown_text: '',
                 cover_media_id: '', cover_url: '', wx_media_id: '', status: 0 });
             markdownText.value = '';
             contentStyled.value = false;
@@ -1710,6 +2214,238 @@ createApp({
             } catch (e) { notify('同步素材失败：' + e.message, false); }
             finally { materialsSyncing.value = false; }
         }
+
+        // ===================== 本地素材库（无 API 模式） =====================
+        function beforeLocalImageUpload(file) {
+            if (!file.type || !file.type.startsWith('image/')) {
+                notify('请选择图片文件', false);
+                return false;
+            }
+            if (file.size > 10 * 1024 * 1024) {
+                notify('图片不能超过 10MB', false);
+                return false;
+            }
+            localUploading.value = true;
+            return true;
+        }
+
+        function localUploadErrorDetail(err) {
+            let detail = '上传失败';
+            try {
+                const body = err && err.response ? err.response : (err && err.body ? err.body : null);
+                const payload = body ? (typeof body === 'string' ? JSON.parse(body) : body) : null;
+                if (payload && payload.detail) detail = typeof payload.detail === 'object' ? (payload.detail.message || JSON.stringify(payload.detail)) : payload.detail;
+                else if (err && err.message) detail = err.message;
+            } catch (e) { /* ignore */ }
+            return detail;
+        }
+
+        function onLocalImageUpload(res) {
+            localUploading.value = false;
+            if (!res || !res.url) { notify('上传失败：未返回图片地址', false); return; }
+            notify(res.msg || '已保存到本地素材库');
+            loadLocalImages();
+        }
+
+        function onLocalImageError(err) {
+            localUploading.value = false;
+            notify('上传失败：' + localUploadErrorDetail(err), false);
+        }
+
+        async function loadLocalImages() {
+            try { localImages.value = await api('/api/local-images'); }
+            catch (e) { /* ignore */ }
+        }
+
+        async function deleteLocalImage(img) {
+            if (!confirm('确认从本地素材库删除「' + img.filename + '」？')) return;
+            try {
+                await api('/api/local-images/' + img.id, { method: 'DELETE' });
+                notify('图片已删除');
+                await loadLocalImages();
+            } catch (e) { notify('删除失败：' + e.message, false); }
+        }
+
+        function blobToPng(blob) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(blob);
+                const img = new Image();
+                img.onload = () => {
+                    try {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = img.naturalWidth;
+                        canvas.height = img.naturalHeight;
+                        canvas.getContext('2d').drawImage(img, 0, 0);
+                        URL.revokeObjectURL(url);
+                        canvas.toBlob(b => b ? resolve(b) : reject(new Error('图片转换失败')), 'image/png');
+                    } catch (e) { URL.revokeObjectURL(url); reject(e); }
+                };
+                img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('图片加载失败')); };
+                img.src = url;
+            });
+        }
+
+        async function copyImageToClipboard(src) {
+            if (!src) { notify('图片地址为空', false); return; }
+            if (!navigator.clipboard || !navigator.clipboard.write || !window.ClipboardItem) {
+                notify('当前浏览器不支持复制图片，请右键图片另存或手动上传', false);
+                return;
+            }
+            try {
+                const resp = await fetch(src);
+                if (!resp.ok) throw new Error('图片读取失败');
+                let blob = await resp.blob();
+                if (!blob.type || !blob.type.startsWith('image/')) throw new Error('不是有效的图片');
+                if (blob.type !== 'image/png') blob = await blobToPng(blob);
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                notify('图片已复制，可直接在公众号后台编辑器粘贴上传');
+            } catch (e) {
+                notify('复制图片失败：' + (e.message || e) + '；可右键图片另存后上传', false);
+            }
+        }
+
+        // ===================== 手动发布计划与提醒 =====================
+        function fmtDateTime(d) {
+            const p = (n) => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+        }
+
+        async function loadManualTasks() {
+            try { manualTasks.value = await api('/api/manual-publish/list'); }
+            catch (e) { notify('加载发布计划失败：' + e.message, false); }
+        }
+
+        function openManualDialog(task = null) {
+            if (task && task.id) {
+                Object.assign(manualForm, {
+                    id: task.id, article_id: task.article_id || null, title: task.title || '',
+                    plan_time: task.plan_time || '', remind_before: task.remind_before ?? 15, note: task.note || ''
+                });
+            } else {
+                const t = new Date(Date.now() + 60 * 60 * 1000);
+                t.setSeconds(0, 0);
+                Object.assign(manualForm, {
+                    id: null, article_id: form.id || null, title: form.title || '',
+                    plan_time: scheduleTime.value || fmtDateTime(t), remind_before: 15, note: ''
+                });
+            }
+            showManualDialog.value = true;
+            if (!articleList.value.length) loadArticles();
+        }
+
+        function onManualArticleChange(articleId) {
+            const a = articleList.value.find(x => x.id === articleId);
+            if (a && a.title) manualForm.title = a.title;
+        }
+
+        async function saveManualTask() {
+            if (!manualForm.plan_time) { notify('请选择计划发布时间', false); return; }
+            manualSaving.value = true;
+            const payload = {
+                title: manualForm.title || '', plan_time: manualForm.plan_time,
+                remind_before: manualForm.remind_before ?? 15, note: manualForm.note || ''
+            };
+            try {
+                let data;
+                if (manualForm.id) {
+                    data = await api('/api/manual-publish/' + manualForm.id, {
+                        method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+                    });
+                } else {
+                    data = await api('/api/manual-publish/create', {
+                        method: 'POST', headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify(Object.assign({ article_id: manualForm.article_id || null }, payload))
+                    });
+                }
+                showManualDialog.value = false;
+                notify(data.msg || '发布提醒已保存');
+                await loadManualTasks();
+            } catch (e) { notify('保存失败：' + e.message, false); }
+            finally { manualSaving.value = false; }
+        }
+
+        function openCompleteDialog(task) {
+            Object.assign(completeForm, {
+                id: task.id, title: task.title || task.article_title || '(无标题)',
+                published_url: task.published_url || '', note: task.note || ''
+            });
+            showCompleteDialog.value = true;
+        }
+
+        async function completeManualTask() {
+            if (!completeForm.id) return;
+            manualSaving.value = true;
+            try {
+                const data = await api('/api/manual-publish/' + completeForm.id + '/complete', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ published_url: completeForm.published_url || '', note: completeForm.note || '' })
+                });
+                showCompleteDialog.value = false;
+                notify(data.msg || '已标记为已发布');
+                await loadManualTasks();
+            } catch (e) { notify('操作失败：' + e.message, false); }
+            finally { manualSaving.value = false; }
+        }
+
+        async function deleteManualTask(task) {
+            if (!confirm('确认删除发布提醒「' + (task.title || task.article_title || '未命名') + '」？')) return;
+            try {
+                await api('/api/manual-publish/' + task.id, { method: 'DELETE' });
+                notify('发布计划已删除');
+                await loadManualTasks();
+            } catch (e) { notify('删除失败：' + e.message, false); }
+        }
+
+        function openArticleFromTask(task) {
+            if (task.article_id) editArticle(task.article_id);
+        }
+
+        async function downloadIcs() {
+            try {
+                const headers = {};
+                if (accessPassword) headers['X-Access-Password'] = accessPassword;
+                const res = await fetch('/api/manual-publish/ics', { headers });
+                if (!res.ok) throw new Error('导出失败（HTTP ' + res.status + '）');
+                const blob = await res.blob();
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'wxpublish-reminders.ics';
+                a.click();
+                URL.revokeObjectURL(a.href);
+                notify('已导出日历文件，可导入日历应用接收提醒');
+            } catch (e) { notify(e.message || '导出失败', false); }
+        }
+
+        async function enableNotifications() {
+            if (!('Notification' in window)) { notify('当前浏览器不支持系统通知，可使用页面弹窗或导出日历', false); return; }
+            try {
+                const perm = await Notification.requestPermission();
+                notify(perm === 'granted' ? '已开启浏览器发布提醒' : '未授权浏览器通知，将仅使用页面弹窗提醒', perm === 'granted');
+            } catch (e) { notify('开启通知失败：' + e.message, false); }
+        }
+
+        async function checkManualReminders() {
+            if (!isManual.value) return;
+            let rows = [];
+            try { rows = await api('/api/manual-publish/upcoming'); } catch (e) { return; }
+            const now = Date.now();
+            for (const task of rows) {
+                if (task.status !== 0) continue;
+                const plan = new Date((task.plan_time || '').replace(/-/g, '/')).getTime();
+                if (!plan) continue;
+                const remind = (task.remind_before ?? 15) * 60 * 1000;
+                if (plan - remind > now || now - plan > 24 * 3600 * 1000) continue;
+                const key = 'wxp-reminded-' + task.id + '-' + task.plan_time;
+                try { if (localStorage.getItem(key)) continue; localStorage.setItem(key, '1'); } catch (e) { /* ignore */ }
+                const text = '发布提醒：' + (task.title || task.article_title || '未命名图文') + '，计划 ' + task.plan_time;
+                notify(text, true);
+                if ('Notification' in window && Notification.permission === 'granted') {
+                    try { new Notification('公众号发布提醒', { body: text, tag: key }); } catch (e) { /* ignore */ }
+                }
+            }
+        }
+
+        let reminderTimer = null;
 
         async function loadStats() {
             statsLoading.value = true;
@@ -1804,7 +2540,7 @@ createApp({
                 contentStyled.value = styled;
                 editMode.value = styled ? 'markdown' : 'rich';
                 if (styled) {
-                    markdownText.value = htmlToText(data.content || '');
+                    markdownText.value = data.markdown_text || '';
                     renderMarkdownPreview();
                 } else if (editor) {
                     editor.setHtml(data.content || '');
@@ -2048,6 +2784,47 @@ createApp({
         }
 
         // ===================== AI 助手 =====================
+        async function loadAiConfig() {
+            try {
+                const data = await api('/api/ai/config');
+                aiCfg.base_url = data.base_url || '';
+                aiCfg.model = data.model || 'gpt-4o-mini';
+                aiCfg.api_key = '';
+                aiCfgStatus.value = data.configured
+                    ? `已配置（${data.source === 'env' ? '环境变量' : '本地设置'}${data.key_hint ? ' · ' + data.key_hint : ''}）`
+                    : '未配置，当前为本地降级模式';
+            } catch (e) { aiCfgStatus.value = '读取配置失败：' + e.message; }
+        }
+
+        async function saveAiConfig() {
+            aiCfgSaving.value = true;
+            try {
+                const payload = { base_url: (aiCfg.base_url || '').trim(), model: (aiCfg.model || '').trim() };
+                if ((aiCfg.api_key || '').trim()) payload.api_key = aiCfg.api_key.trim();
+                const data = await api('/api/ai/config', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+                });
+                aiCfg.api_key = '';
+                aiCfgStatus.value = data.configured
+                    ? `已配置（${data.source === 'env' ? '环境变量' : '本地设置'}${data.key_hint ? ' · ' + data.key_hint : ''}）`
+                    : '未配置，当前为本地降级模式';
+                notify(data.msg || 'AI 配置已保存');
+            } catch (e) { notify('保存 AI 配置失败：' + e.message, false); }
+            finally { aiCfgSaving.value = false; }
+        }
+
+        function applyAiPolish() {
+            if (!aiResultHtml.value) { notify('没有可应用的润色结果', false); return; }
+            const html = aiResultHtml.value;
+            form.content = html;
+            contentStyled.value = true;
+            editMode.value = 'rich';
+            markdownText.value = '';
+            currentMenu.value = 'edit';
+            nextTick(() => { if (editor) editor.setHtml(html); });
+            notify('已将润色结果应用到正文（保留原结构）');
+        }
+
         function aiReadCurrent() {
             aiContent.value = editor ? editor.getHtml() : form.content;
             notify('已读取当前文章正文');
@@ -2064,7 +2841,7 @@ createApp({
                     method: 'POST', headers: {'Content-Type':'application/json'},
                     body: JSON.stringify({ topic: aiTopic.value, n: 5 }) });
                 aiTitleList.value = data.titles || [];
-                aiResult.value = ''; aiProofErrors.value = [];
+                aiResult.value = ''; aiResultHtml.value = ''; aiProofErrors.value = [];
                 notify('已生成 ' + aiTitleList.value.length + ' 个标题');
             } catch (e) { notify('生成标题失败：' + e.message, false); }
             finally { aiLoading.value = false; }
@@ -2075,10 +2852,11 @@ createApp({
             try {
                 const data = await api('/api/ai/polish', {
                     method: 'POST', headers: {'Content-Type':'application/json'},
-                    body: JSON.stringify({ content: aiContent.value }) });
-                aiResult.value = data.content; aiResultLabel.value = '润色结果';
+                    body: JSON.stringify({ content: aiContent.value, structured: true }) });
+                aiResult.value = data.content; aiResultHtml.value = data.html || '';
+                aiResultLabel.value = '润色结果';
                 aiProofErrors.value = [];
-                notify('润色完成');
+                notify(data.html ? '润色完成，可点「应用润色到正文」保留结构替换' : '润色完成（当前接口未返回结构化 HTML，请手动复制结果）');
             } catch (e) { notify('润色失败：' + e.message, false); }
             finally { aiLoading.value = false; }
         }
@@ -2089,7 +2867,7 @@ createApp({
                 const data = await api('/api/ai/summarize', {
                     method: 'POST', headers: {'Content-Type':'application/json'},
                     body: JSON.stringify({ content: aiContent.value, limit: 120 }) });
-                aiResult.value = data.summary; aiResultLabel.value = '摘要';
+                aiResult.value = data.summary; aiResultLabel.value = '摘要'; aiResultHtml.value = '';
                 aiProofErrors.value = [];
                 notify('摘要已生成');
             } catch (e) { notify('摘要失败：' + e.message, false); }
@@ -2103,7 +2881,7 @@ createApp({
                     method: 'POST', headers: {'Content-Type':'application/json'},
                     body: JSON.stringify({ content: aiContent.value }) });
                 aiProofErrors.value = data.errors || [];
-                aiResult.value = data.fixed || ''; aiResultLabel.value = '校对结果（修正后全文）';
+                aiResult.value = data.fixed || ''; aiResultHtml.value = ''; aiResultLabel.value = '校对结果（修正后全文）';
                 notify(aiProofErrors.value.length ? `发现 ${aiProofErrors.value.length} 处问题` : '未发现明显错别字');
             } catch (e) { notify('校对失败：' + e.message, false); }
             finally { aiLoading.value = false; }
@@ -2141,17 +2919,23 @@ createApp({
 
         onMounted(async () => {
             applyThemeAttr();
+            await loadSettings();
             await nextTick();
             initEditor();
             startAutoSave();
             loadArticles();
             loadConfig();
             loadThemes();
+            loadLocalImages();
+            loadAiConfig();
+            checkManualReminders();
+            reminderTimer = setInterval(checkManualReminders, 30000);
             window.addEventListener('keydown', onKeydown);
         });
 
         onUnmounted(() => {
             if (autoSaveTimer) clearInterval(autoSaveTimer);
+            if (reminderTimer) clearInterval(reminderTimer);
             if (editor && editor.destroy) editor.destroy();
             window.removeEventListener('keydown', onKeydown);
         });
@@ -2160,17 +2944,27 @@ createApp({
             currentMenu, menuTitle, menuDesc, sidebarOpen, go, dark, toggleTheme,
             saving, autoSaveTip, autoSaveState, showScheduleDialog, showCropDialog,
             scheduleTime, cropPosition, articleList, publishList, materialList, recordStatus,
+            localImages, localUploading, appMode, modeSetting, modeSaving, articleSearch,
+            manualTasks, showManualDialog, showCompleteDialog, showCheckDialog, manualSaving,
+            showPasswordDialog, passwordInput, submitPassword, cancelPassword,
+            manualForm, completeForm, checkResult, pendingManualCount, checkBlockingCount,
+            isManual, coverUploadAction, manualStatusText, manualStatusClass, saveModeSetting,
+            beforeLocalImageUpload, onLocalImageUpload, onLocalImageError, loadLocalImages, deleteLocalImage,
+            copyImageToClipboard, loadManualTasks, openManualDialog, onManualArticleChange, saveManualTask,
+            openCompleteDialog, completeManualTask, deleteManualTask, openArticleFromTask, downloadIcs,
+            enableNotifications, openCheckDialog, doCopyContent,
             statsBegin, statsEnd, statsResult, statsLoading, materialsSyncing, cfg, cfgStatus, cfgStatusItems,
             cfgSaving, tokenRefreshing, syncing, publishing, optimizing, bundleSaving,
-            statusText, statusClass, pubStatusText, pubStatusClass, msg, form, previewContent,
+            statusText, statusClass, pubStatusText, pubStatusClass, msg, form, previewContent, noPermissionHint,
             themes, themeKey, editMode, markdownText, contentStyled,
-            showTemplateDialog, showTemplateGuide, showAccountGuide, openAccountGuide, builtinThemes, tplFields, tplForm, tplJsonText, tplSampleHtml, tplPreviewStyle,
+            showTemplateDialog, showTemplateGuide, showAccountGuide, openAccountGuide, builtinThemes, tplFields, tplFieldGroups, tplForm, tplJsonText, tplSampleHtml, tplPreviewStyle,
             openTemplateDialog, openTemplateGuide, newTemplate, selectTemplate, saveTemplate, deleteTemplate, useSelectedTemplate,
             importTemplatesJson, copyTemplateSchema, exportTemplatesJson,
             showVersionDialog, versionList, selectedVersionId, versionDetail,
             bundleId, bundleList, bundleForm, dragIdx, removeBundleItem,
             rankingList, rankSort, bestTime,
-            aiTopic, aiContent, aiTitleList, aiResult, aiResultLabel, aiProofErrors, aiLoading,
+            aiTopic, aiContent, aiTitleList, aiResult, aiResultHtml, aiResultLabel, aiProofErrors, aiLoading,
+            aiCfg, aiCfgStatus, aiCfgSaving, loadAiConfig, saveAiConfig, applyAiPolish,
             platformArticleId, platformKey, webhookUrl, platformList, platformRecords, platformContent,
             aiReadCurrent, useAiTitle, aiTitles, aiPolish, aiSummary, aiProofread,
             loadPlatforms, loadPlatformRecords, doAdaptPlatform, doSyncPlatform,

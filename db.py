@@ -40,8 +40,10 @@ class Article(Base):
     author = Column(Text, default="")
     digest = Column(Text, default="")
     content = Column(Text, default="")
+    markdown_text = Column(Text, default="")
     cover_media_id = Column(Text, default="")
     cover_url = Column(Text, default="")
+    tags = Column(Text, default="")  # 逗号分隔标签，用于本地检索
     wx_media_id = Column(Text, default="")
     status = Column(Integer, default=0)  # 0=草稿 1=已同步 2=已发布
     create_time = Column(DateTime, default=datetime.now)
@@ -59,6 +61,7 @@ class ArticleVersion(Base):
     author = Column(Text, default="")
     digest = Column(Text, default="")
     content = Column(Text, default="")
+    markdown_text = Column(Text, default="")
     cover_media_id = Column(Text, default="")
     cover_url = Column(Text, default="")
     create_time = Column(DateTime, default=datetime.now)
@@ -138,6 +141,62 @@ class Material(Base):
     update_time = Column(DateTime, default=datetime.now, onupdate=datetime.now)
 
 
+class LocalImage(Base):
+    """无 API 模式下的本地图片素材库（按 sha256 去重）。"""
+    __tablename__ = "local_image"
+
+    id = Column(Integer, primary_key=True, index=True)
+    filename = Column(Text, default="")
+    stored_name = Column(String(128), nullable=False)
+    url = Column(Text, default="")
+    sha256 = Column(String(64), unique=True, index=True, nullable=False)
+    mime = Column(String(64), default="image/png")
+    width = Column(Integer, default=0)
+    height = Column(Integer, default=0)
+    size = Column(Integer, default=0)
+    create_time = Column(DateTime, default=datetime.now)
+
+
+class ManualPublishTask(Base):
+    """无 API 模式的手动发布计划与提醒。status: 0=待发布 1=已发布 2=已取消"""
+    __tablename__ = "manual_publish_task"
+
+    id = Column(Integer, primary_key=True, index=True)
+    article_id = Column(Integer, ForeignKey("article.id"), nullable=True, index=True)
+    title = Column(Text, default="")
+    plan_time = Column(DateTime, nullable=False)
+    remind_before = Column(Integer, default=15)  # 提前提醒分钟数
+    status = Column(Integer, default=0)
+    note = Column(Text, default="")
+    published_url = Column(Text, default="")
+    checklist_json = Column(Text, default="[]")
+    actual_time = Column(DateTime, nullable=True)
+    create_time = Column(DateTime, default=datetime.now)
+    update_time = Column(DateTime, default=datetime.now, onupdate=datetime.now)
+
+
+class AppSetting(Base):
+    """键值配置：能力模式、AI 接口配置等。"""
+    __tablename__ = "app_setting"
+
+    key = Column(String(64), primary_key=True)
+    value = Column(Text, default="")
+    update_time = Column(DateTime, default=datetime.now, onupdate=datetime.now)
+
+
+def get_setting(db: Session, key: str, default: str = "") -> str:
+    row = db.get(AppSetting, key)
+    return row.value if row is not None and row.value is not None else default
+
+
+def set_setting(db: Session, key: str, value: str) -> None:
+    row = db.get(AppSetting, key)
+    if row is None:
+        db.add(AppSetting(key=key, value=value))
+    else:
+        row.value = value
+
+
 Base.metadata.create_all(bind=engine)
 
 
@@ -153,10 +212,20 @@ def _migrate_columns() -> None:
             if col not in cols:
                 conn.execute(text(f"ALTER TABLE publish_task ADD COLUMN {col} INTEGER DEFAULT 0"))
     with engine.begin() as conn:
+        for table in ("article", "article_version"):
+            if table in inspect(conn).get_table_names():
+                cols = {c["name"] for c in inspect(conn).get_columns(table)}
+                if "markdown_text" not in cols:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN markdown_text TEXT DEFAULT ''"))
+    with engine.begin() as conn:
         if "template" in inspect(conn).get_table_names():
             tcols = {c["name"] for c in inspect(conn).get_columns("template")}
             if "base" not in tcols:
                 conn.execute(text("ALTER TABLE template ADD COLUMN base VARCHAR(32) DEFAULT 'simple'"))
+        if "article" in inspect(conn).get_table_names():
+            acols = {c["name"] for c in inspect(conn).get_columns("article")}
+            if "tags" not in acols:
+                conn.execute(text("ALTER TABLE article ADD COLUMN tags TEXT DEFAULT ''"))
 
 
 _migrate_columns()

@@ -44,8 +44,8 @@ load_dotenv(os.path.join(DATA_DIR, ".env"))
 _KEY_FILE = os.environ.get(
     "WX_SECRET_KEY_FILE", os.path.join(DATA_DIR, ".wx_secret_key")
 )
-_ENV_SECRET = os.environ.get("WX_APP_SECRET")
-_ENV_APPID = os.environ.get("WX_APP_ID")
+_ENV_SECRET = os.environ.get("WX_APP_SECRET") or os.environ.get("WECHAT_APP_SECRET")
+_ENV_APPID = os.environ.get("WX_APP_ID") or os.environ.get("WECHAT_APP_ID")
 
 _lock = threading.Lock()
 _client: WeChatClient | None = None

@@ -7,11 +7,14 @@ services:
       - "8000:8000"
     environment:
       TZ: Asia/Shanghai
-      WECHAT_APP_ID: ${WECHAT_APP_ID:-}
-      WECHAT_APP_SECRET: ${WECHAT_APP_SECRET:-}
+      WX_HOST: 0.0.0.0
+      WX_APP_ID: ${WX_APP_ID:-}
+      WX_APP_SECRET: ${WX_APP_SECRET:-}
       WX_SECRET_KEY: ${WX_SECRET_KEY:-}
       WX_DB_PATH: /app/data/wx_publish.db
       WX_SECRET_KEY_FILE: /app/data/.wx_secret_key
+      WX_UPLOAD_DIR: /app/data/uploads
+      WX_ACCESS_PASSWORD: ${WX_ACCESS_PASSWORD:-}
     volumes:
       - ./data:/app/data
     env_file:

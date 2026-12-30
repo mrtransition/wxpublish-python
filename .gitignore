@@ -6,6 +6,9 @@
 *.key
 *.pem
 
+# 本地上传图片
+uploads/
+
 # 本地数据库
 *.db
 *.sqlite

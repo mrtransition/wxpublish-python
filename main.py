@@ -6,40 +6,57 @@ import os
 # PyInstaller 单文件模式下避免 cryptography 加载 OpenSSL legacy provider 失败
 os.environ.setdefault("CRYPTOGRAPHY_OPENSSL_NO_LEGACY", "1")
 
+import hashlib
 import html
 import io
+import json
+import logging
 import re
+import secrets
 import sys
 from contextlib import asynccontextmanager
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from apscheduler.jobstores.sqlalchemy import SQLAlchemyJobStore
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.date import DateTrigger
-from fastapi import Body, Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi import Body, Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from PIL import Image
 from pydantic import BaseModel, Field
-from sqlalchemy import asc
+from sqlalchemy import asc, or_
 from sqlalchemy.orm import Session
 from wechatpy.exceptions import WeChatException
 
-from ai import generate_titles, polish_content, proofread, summarize
-from db import Article, ArticleVersion, Material, NewsBundle, PlatformSync, PublishTask, SessionLocal, Template, engine, get_db
+from ai import generate_titles, get_ai_config, polish_content, polish_structured, proofread, save_ai_config, summarize
+from checks import check_content
+from db import (
+    DATA_DIR, Article, ArticleVersion, LocalImage, ManualPublishTask, Material, NewsBundle,
+    PlatformSync, PublishTask, SessionLocal, Template, engine, get_db, get_setting, set_setting,
+)
 from formatter import STYLE_KEYS, THEMES, diff_paragraphs, markdown_to_wechat_html, optimize_html, smart_digest, theme_list
 from cross_platform import ADAPTERS, adapt, list_platforms, push_webhook
 from plugin import get_registry, load_plugins
 from wx_client import config_status, get_wx_client, refresh_token, save_config, wx_error_text
 
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger("wxpublish")
+
 # PyInstaller 单文件模式下静态资源位于解包临时目录 _MEIPASS
 BASE_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 os.makedirs(STATIC_DIR, exist_ok=True)
+UPLOAD_DIR = os.environ.get("WX_UPLOAD_DIR", os.path.join(DATA_DIR, "uploads"))
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 MAX_RETRY = 2  # 发布失败后自动重试 2 次
 RETRY_DELAY_MINUTES = 2
 MISFIRE_GRACE_TIME = 3600  # 错过 1 小时内自动补执行
 MAX_VERSIONS = 10  # 每篇文章保留最近 10 个草稿版本
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 单张图片上传上限 10MB
+MODE_MANUAL = "manual"
+MODE_API = "api"
 
 # 任务持久化到 SQLite，重启/宕机恢复后定时任务不丢失
 scheduler = BackgroundScheduler(
@@ -63,6 +80,24 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="个人公众号发布工具", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
+
+ACCESS_PASSWORD = os.environ.get("WX_ACCESS_PASSWORD", "")
+
+
+@app.middleware("http")
+async def access_guard(request: Request, call_next):
+    """可选访问密码：设置 WX_ACCESS_PASSWORD 后，除健康检查外的 API 都需要密码。"""
+    if ACCESS_PASSWORD and request.url.path.startswith("/api/") and request.url.path != "/api/health":
+        token = request.headers.get("X-Access-Password") or request.query_params.get("access_password", "")
+        if not token or not secrets.compare_digest(token, ACCESS_PASSWORD):
+            return JSONResponse({"detail": "需要访问密码（X-Access-Password）"}, status_code=401)
+    return await call_next(request)
+
+
+@app.get("/api/health")
+async def health():
+    return {"status": "ok", "mode": "ok"}
 
 
 # ===================== 请求模型 =====================
@@ -76,8 +111,10 @@ class ArticleIn(BaseModel):
     author: str = ""
     digest: str = ""
     content: str = ""
+    markdown_text: str = ""
     cover_media_id: str = ""
     cover_url: str = ""
+    tags: str = ""
 
 
 class PublishIn(BaseModel):
@@ -116,6 +153,46 @@ class AIIn(BaseModel):
     content: str = ""
     n: int = 5
     limit: int = 120
+    structured: bool = False
+
+
+class AIConfigIn(BaseModel):
+    base_url: str = ""
+    api_key: str | None = None
+    model: str = ""
+    clear_key: bool = False
+
+
+class SettingsIn(BaseModel):
+    mode: str
+
+
+class CheckIn(BaseModel):
+    title: str = ""
+    digest: str = ""
+    content: str = ""
+
+
+class ManualPublishIn(BaseModel):
+    article_id: int | None = None
+    title: str = ""
+    plan_time: str
+    remind_before: int = 15
+    note: str = ""
+
+
+class ManualPublishUpdateIn(BaseModel):
+    title: str | None = None
+    plan_time: str | None = None
+    remind_before: int | None = None
+    note: str | None = None
+    status: int | None = None
+    published_url: str | None = None
+
+
+class ManualCompleteIn(BaseModel):
+    published_url: str = ""
+    note: str = ""
 
 
 class PlatformSyncIn(BaseModel):
@@ -143,12 +220,39 @@ def _clean_error(text: str) -> str:
     return re.sub(r"^(RuntimeError|WeChatClientException|WeChatException|Exception|ValueError|KeyError):\s*", "", text or "")
 
 
+NO_PERMISSION_DETAIL = (
+    "当前公众号无素材/群发接口权限（错误码 48001），通常是未认证的个人订阅号。"
+    "封面图和正文图片请在公众号后台手动上传，正文可点「一键复制排版」粘贴；"
+    "如需使用同步与群发 API，请先在微信公众平台完成认证。"
+)
+
+
+def _is_no_permission(exc: Exception) -> bool:
+    try:
+        return int(getattr(exc, "errcode", None)) == 48001
+    except (TypeError, ValueError):
+        return False
+
+
+def _no_permission_error(action: str) -> HTTPException:
+    """48001 不是上传文件本身的问题，返回明确引导而非 500 报错。"""
+    return HTTPException(
+        status_code=400,
+        detail={
+            "code": 48001,
+            "message": f"{action}失败：{NO_PERMISSION_DETAIL}",
+            "suggestion": "copy_layout",
+        },
+    )
+
+
 def _article_dict(a: Article, include_content: bool = False) -> dict:
     data = {
         "id": a.id,
         "title": a.title,
         "author": a.author,
         "digest": a.digest,
+        "tags": a.tags or "",
         "cover_media_id": a.cover_media_id,
         "cover_url": a.cover_url,
         "wx_media_id": a.wx_media_id,
@@ -158,7 +262,76 @@ def _article_dict(a: Article, include_content: bool = False) -> dict:
     }
     if include_content:
         data["content"] = a.content
+        data["markdown_text"] = a.markdown_text or ""
     return data
+
+
+async def _read_upload_limited(file: UploadFile) -> bytes:
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    if not data:
+        raise HTTPException(status_code=400, detail="上传文件为空")
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=400, detail="图片超过 10MB 上限，请压缩后再上传")
+    return data
+
+
+def _local_image_dict(img: LocalImage) -> dict:
+    return {
+        "id": img.id, "filename": img.filename, "url": img.url, "sha256": img.sha256,
+        "mime": img.mime, "width": img.width, "height": img.height, "size": img.size,
+        "create_time": _dt_str(img.create_time),
+    }
+
+
+def _save_local_image(db: Session, data: bytes, filename: str) -> LocalImage:
+    try:
+        im = Image.open(io.BytesIO(data))
+        im.verify()
+        im = Image.open(io.BytesIO(data))
+        width, height = im.size
+        fmt = (im.format or "PNG").upper()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"不是有效的图片文件：{exc}")
+    ext_map = {"JPEG": ".jpg", "PNG": ".png", "GIF": ".gif", "WEBP": ".webp", "BMP": ".bmp"}
+    mime_map = {"JPEG": "image/jpeg", "PNG": "image/png", "GIF": "image/gif", "WEBP": "image/webp", "BMP": "image/bmp"}
+    ext = ext_map.get(fmt, ".png")
+    mime = mime_map.get(fmt, "image/png")
+    sha = hashlib.sha256(data).hexdigest()
+    existing = db.query(LocalImage).filter(LocalImage.sha256 == sha).first()
+    if existing:
+        return existing
+    stored_name = f"{sha[:24]}{ext}"
+    path = os.path.join(UPLOAD_DIR, stored_name)
+    if not os.path.exists(path):
+        with open(path, "wb") as f:
+            f.write(data)
+    img = LocalImage(
+        filename=filename or stored_name, stored_name=stored_name,
+        url=f"/uploads/{stored_name}", sha256=sha, mime=mime,
+        width=width, height=height, size=len(data),
+    )
+    db.add(img)
+    db.commit()
+    db.refresh(img)
+    return img
+
+
+def _manual_task_dict(t: ManualPublishTask, db: Session) -> dict:
+    article = db.get(Article, t.article_id) if t.article_id else None
+    return {
+        "id": t.id, "article_id": t.article_id,
+        "title": t.title or (article.title if article else ""),
+        "article_title": article.title if article else "",
+        "plan_time": _dt_str(t.plan_time), "actual_time": _dt_str(t.actual_time),
+        "remind_before": t.remind_before if t.remind_before is not None else 15,
+        "status": t.status, "note": t.note or "", "published_url": t.published_url or "",
+        "checklist": json.loads(t.checklist_json or "[]"),
+        "create_time": _dt_str(t.create_time), "update_time": _dt_str(t.update_time),
+    }
+
+
+def _ics_escape(text: str) -> str:
+    return (text or "").replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
 
 
 def _task_dict(t: PublishTask, db: Session) -> dict:
@@ -204,6 +377,7 @@ def _snapshot_version(db: Session, article: Article) -> None:
         author=article.author,
         digest=article.digest,
         content=article.content,
+        markdown_text=article.markdown_text or "",
         cover_media_id=article.cover_media_id,
         cover_url=article.cover_url,
     ))
@@ -425,6 +599,26 @@ async def get_theme_detail(key: str, db: Session = Depends(get_db)):
     return _template_dict(t, include_styles=True)
 
 
+def _build_template_styles(payload: TemplateIn) -> tuple[dict, str, str]:
+    """校验并合并模板样式，未填写的项继承 base 主题，链接色默认跟随强调色。"""
+    base_key = payload.base if payload.base in THEMES else "simple"
+    base = THEMES[base_key]
+    styles = {k: base[k] for k in STYLE_KEYS if k in base}
+    custom: dict[str, str] = {}
+    for k, v in payload.styles.items():
+        if k not in STYLE_KEYS:
+            raise HTTPException(status_code=400, detail=f"不支持的样式项：{k}（可用：{', '.join(STYLE_KEYS)}）")
+        value = (v or "").strip()
+        if value:
+            custom[k] = value
+    styles.update(custom)
+    accent = (payload.accent or "").strip() or custom.get("accent", "") or base.get("accent", "#333333")
+    styles["accent"] = accent
+    if not custom.get("a"):
+        styles["a"] = f"color:{accent};text-decoration:underline;"
+    return styles, base_key, accent
+
+
 @app.post("/api/format/templates")
 async def create_template(payload: TemplateIn, db: Session = Depends(get_db)):
     """新建自定义排版模板；styles 中未填写的项自动继承 base 内置主题。"""
@@ -433,17 +627,10 @@ async def create_template(payload: TemplateIn, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="内置主题 key 不可覆盖，请换一个 key")
     if db.query(Template).filter(Template.key == payload.key).first():
         raise HTTPException(status_code=400, detail="模板 key 已存在")
-    base = THEMES.get(payload.base, THEMES["simple"])
-    styles = {k: base[k] for k in STYLE_KEYS if k in base}
-    for k, v in payload.styles.items():
-        if k not in STYLE_KEYS:
-            raise HTTPException(status_code=400, detail=f"不支持的样式项：{k}（可用：{', '.join(STYLE_KEYS)}）")
-        if v.strip():
-            styles[k] = v.strip()
+    styles, base_key, accent = _build_template_styles(payload)
     t = Template(
         key=payload.key, name=payload.name.strip(), desc=payload.desc.strip(),
-        accent=payload.accent.strip() or styles.get("accent", "#333333"),
-        base=payload.base if payload.base in THEMES else "simple",
+        accent=accent, base=base_key,
         styles_json=json.dumps(styles, ensure_ascii=False),
     )
     db.add(t)
@@ -461,17 +648,11 @@ async def update_template(key: str, payload: TemplateIn, db: Session = Depends(g
     t = db.query(Template).filter(Template.key == key).first()
     if not t:
         raise HTTPException(status_code=404, detail="模板不存在")
-    base = THEMES.get(payload.base, THEMES["simple"])
-    styles = {k: base[k] for k in STYLE_KEYS if k in base}
-    for k, v in payload.styles.items():
-        if k not in STYLE_KEYS:
-            raise HTTPException(status_code=400, detail=f"不支持的样式项：{k}")
-        if v.strip():
-            styles[k] = v.strip()
+    styles, base_key, accent = _build_template_styles(payload)
     t.name = payload.name.strip()
     t.desc = payload.desc.strip()
-    t.accent = payload.accent.strip() or styles.get("accent", "#333333")
-    t.base = payload.base if payload.base in THEMES else "simple"
+    t.accent = accent
+    t.base = base_key
     t.styles_json = json.dumps(styles, ensure_ascii=False)
     db.commit()
     db.refresh(t)
@@ -516,13 +697,7 @@ async def import_templates(payload: dict | list = Body(...), db: Session = Depen
             raise HTTPException(status_code=400, detail=f"模板 {raw.get('key', '?')} 字段不合法：{exc}")
         if data.key in THEMES:
             raise HTTPException(status_code=400, detail=f"内置主题 key 不可覆盖：{data.key}")
-        base = THEMES.get(data.base, THEMES["simple"])
-        styles = {k: base[k] for k in STYLE_KEYS if k in base}
-        for k, v in data.styles.items():
-            if k not in STYLE_KEYS:
-                raise HTTPException(status_code=400, detail=f"不支持的样式项：{k}（可用：{', '.join(STYLE_KEYS)}）")
-            if v.strip():
-                styles[k] = v.strip()
+        styles, base_key, accent = _build_template_styles(data)
         t = db.query(Template).filter(Template.key == data.key).first()
         if t and not replace:
             continue
@@ -534,8 +709,8 @@ async def import_templates(payload: dict | list = Body(...), db: Session = Depen
             updated.append(data.key)
         t.name = data.name.strip()
         t.desc = data.desc.strip()
-        t.accent = data.accent.strip() or styles.get("accent", "#333333")
-        t.base = data.base if data.base in THEMES else "simple"
+        t.accent = accent
+        t.base = base_key
         t.styles_json = json.dumps(styles, ensure_ascii=False)
     db.commit()
     return {"created": created, "updated": updated, "msg": f"导入完成：新建 {len(created)} 个，更新 {len(updated)} 个"}
@@ -575,8 +750,19 @@ async def post_refresh_token():
 
 # ===================== 文章草稿 CRUD =====================
 @app.get("/api/article/list")
-async def get_article_list(db: Session = Depends(get_db)):
-    articles = db.query(Article).order_by(Article.update_time.desc()).all()
+async def get_article_list(
+    q: str | None = Query(default=None, description="按标题/摘要/正文/标签搜索"),
+    tag: str | None = Query(default=None, description="按标签筛选"),
+    db: Session = Depends(get_db),
+):
+    query = db.query(Article)
+    if q and q.strip():
+        like = f"%{q.strip()}%"
+        query = query.filter(or_(Article.title.like(like), Article.digest.like(like),
+                                 Article.content.like(like), Article.tags.like(like)))
+    if tag and tag.strip():
+        query = query.filter(Article.tags.like(f"%{tag.strip()}%"))
+    articles = query.order_by(Article.update_time.desc()).all()
     return [_article_dict(a) for a in articles]
 
 
@@ -596,6 +782,8 @@ async def save_article(payload: ArticleIn, db: Session = Depends(get_db)):
         author=payload.author.strip(),
         digest=digest,
         content=payload.content,
+        markdown_text=payload.markdown_text,
+        tags=payload.tags.strip(),
         cover_media_id=payload.cover_media_id.strip(),
         cover_url=payload.cover_url.strip(),
         status=0,
@@ -618,6 +806,8 @@ async def update_article(article_id: int, payload: ArticleIn, db: Session = Depe
         article.author != payload.author.strip(),
         article.digest != (payload.digest.strip() or _auto_digest(payload.content)),
         article.content != payload.content,
+        article.markdown_text != payload.markdown_text,
+        article.tags != payload.tags.strip(),
         article.cover_media_id != payload.cover_media_id.strip(),
         article.cover_url != payload.cover_url.strip(),
     ])
@@ -625,6 +815,8 @@ async def update_article(article_id: int, payload: ArticleIn, db: Session = Depe
     article.author = payload.author.strip()
     article.digest = payload.digest.strip() or _auto_digest(payload.content)
     article.content = payload.content
+    article.markdown_text = payload.markdown_text
+    article.tags = payload.tags.strip()
     article.cover_media_id = payload.cover_media_id.strip()
     article.cover_url = payload.cover_url.strip()
     # 修改内容后需重新同步微信素材
@@ -692,6 +884,7 @@ async def restore_version(version_id: int, db: Session = Depends(get_db)):
     article.author = v.author
     article.digest = v.digest
     article.content = v.content
+    article.markdown_text = v.markdown_text or ""
     article.cover_media_id = v.cover_media_id
     article.cover_url = v.cover_url
     article.wx_media_id = ""
@@ -710,15 +903,15 @@ async def upload_image(
     db: Session = Depends(get_db),
 ):
     """上传图片到微信永久素材；若提供文章信息则同时替换正文图片 URL。"""
-    data = await file.read()
-    if not data:
-        raise HTTPException(status_code=400, detail="上传文件为空")
+    data = await _read_upload_limited(file)
     try:
         client = get_wx_client(db)
         result = client.material.add("image", io.BytesIO(data))
         media_id = result["media_id"]
         url = result.get("url", "")
     except Exception as exc:
+        if _is_no_permission(exc):
+            raise _no_permission_error("图片上传")
         raise HTTPException(status_code=500, detail=f"上传失败：{_clean_error(wx_error_text(exc))}")
 
     # 本地记录素材
@@ -754,13 +947,13 @@ async def upload_image(
 @app.post("/api/material/cover")
 async def upload_cover(file: UploadFile = File(...), db: Session = Depends(get_db)):
     """封面图上传微信永久素材（image 类型即可作为 thumb_media_id）。"""
-    data = await file.read()
-    if not data:
-        raise HTTPException(status_code=400, detail="上传文件为空")
+    data = await _read_upload_limited(file)
     try:
         client = get_wx_client(db)
         result = client.material.add("image", io.BytesIO(data))
     except Exception as exc:
+        if _is_no_permission(exc):
+            raise _no_permission_error("封面上传")
         raise HTTPException(status_code=500, detail=f"封面上传失败：{_clean_error(wx_error_text(exc))}")
     media_id, url = result["media_id"], result.get("url", "")
     mat = db.query(Material).filter(Material.media_id == media_id).first()
@@ -815,13 +1008,25 @@ async def sync_article(article_id: int, db: Session = Depends(get_db)):
     if not article.title.strip():
         raise HTTPException(status_code=400, detail="标题不能为空")
     if not article.cover_media_id:
-        raise HTTPException(status_code=400, detail="请先上传封面图获取 thumb_media_id")
+        # 无素材权限的账号无法上传封面获取 thumb_media_id，避免给出死胡同提示
+        try:
+            get_wx_client(db)
+        except Exception:
+            pass
+        raise HTTPException(status_code=400, detail={
+            "code": "NO_COVER",
+            "message": "请先上传封面图获取 thumb_media_id；若公众号未认证（48001）无法上传素材，"
+                       "请点「一键复制排版」粘贴到公众号后台，并在后台手动上传封面图。",
+            "suggestion": "copy_layout",
+        })
     if not article.content.strip():
         raise HTTPException(status_code=400, detail="正文不能为空")
 
     try:
         client = get_wx_client(db)
     except Exception as exc:
+        if _is_no_permission(exc):
+            raise _no_permission_error("同步")
         raise HTTPException(status_code=500, detail=wx_error_text(exc))
 
     # 同步前把正文中的本地图片 URL 批量替换为微信永久素材 URL
@@ -842,6 +1047,8 @@ async def sync_article(article_id: int, db: Session = Depends(get_db)):
     try:
         result = client.material.add_articles(articles)
     except Exception as exc:
+        if _is_no_permission(exc):
+            raise _no_permission_error("同步")
         raise HTTPException(status_code=500, detail=wx_error_text(exc))
     article.wx_media_id = result["media_id"]
     article.status = 1
@@ -1238,40 +1445,270 @@ async def get_platform_records(article_id: int | None = Query(default=None), db:
 
 
 # ===================== AI 助手 =====================
+@app.get("/api/ai/config")
+async def ai_config_get(db: Session = Depends(get_db)):
+    cfg = get_ai_config(db)
+    key = cfg.get("api_key") or ""
+    return {
+        "base_url": cfg.get("base_url", ""),
+        "model": cfg.get("model", "gpt-4o-mini"),
+        "has_key": bool(key),
+        "key_hint": (f"****{key[-4:]}" if len(key) >= 4 else ""),
+        "source": cfg.get("source", "none"),
+        "configured": bool(cfg.get("base_url") and key),
+    }
+
+
+@app.post("/api/ai/config")
+async def ai_config_save(payload: AIConfigIn, db: Session = Depends(get_db)):
+    base_url = payload.base_url.strip()
+    if base_url and not base_url.startswith(("http://", "https://")):
+        raise HTTPException(status_code=400, detail="AI Base URL 需以 http:// 或 https:// 开头")
+    save_ai_config(db, base_url, payload.api_key, payload.model, clear_key=payload.clear_key)
+    cfg = get_ai_config(db)
+    key = cfg.get("api_key") or ""
+    return {
+        "msg": "AI 配置已保存",
+        "base_url": cfg.get("base_url", ""),
+        "model": cfg.get("model", "gpt-4o-mini"),
+        "has_key": bool(key),
+        "key_hint": (f"****{key[-4:]}" if len(key) >= 4 else ""),
+        "source": cfg.get("source", "none"),
+        "configured": bool(cfg.get("base_url") and key),
+    }
+
+
 @app.post("/api/ai/titles")
-async def ai_titles(payload: AIIn):
+async def ai_titles(payload: AIIn, db: Session = Depends(get_db)):
     if not payload.topic.strip():
         raise HTTPException(status_code=400, detail="请输入主题")
     try:
-        return {"titles": generate_titles(payload.topic.strip(), max(1, min(payload.n, 10)))}
+        return {"titles": generate_titles(payload.topic.strip(), max(1, min(payload.n, 10)), db=db)}
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"标题生成失败：{exc}")
 
 
 @app.post("/api/ai/polish")
-async def ai_polish(payload: AIIn):
+async def ai_polish(payload: AIIn, db: Session = Depends(get_db)):
     if not payload.content.strip():
         raise HTTPException(status_code=400, detail="请输入正文")
     try:
-        return {"content": polish_content(payload.content)}
+        if payload.structured:
+            result = polish_structured(payload.content, db=db)
+            return {"content": result["text"], "html": result["html"]}
+        return {"content": polish_content(payload.content, db=db), "html": None}
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"润色失败：{exc}")
 
 
 @app.post("/api/ai/summarize")
-async def ai_summarize(payload: AIIn):
+async def ai_summarize(payload: AIIn, db: Session = Depends(get_db)):
     if not payload.content.strip():
         raise HTTPException(status_code=400, detail="请输入正文")
-    return {"summary": summarize(payload.content, max(20, min(payload.limit, 500)))}
+    return {"summary": summarize(payload.content, max(20, min(payload.limit, 500)), db=db)}
 
 
 @app.post("/api/ai/proofread")
-async def ai_proofread(payload: AIIn):
+async def ai_proofread(payload: AIIn, db: Session = Depends(get_db)):
     if not payload.content.strip():
         raise HTTPException(status_code=400, detail="请输入正文")
-    return proofread(payload.content)
+    return proofread(payload.content, db=db)
+
+
+# ===================== 能力模式 / 发布前检查 =====================
+@app.get("/api/settings")
+async def get_settings(db: Session = Depends(get_db)):
+    mode = get_setting(db, "mode", MODE_MANUAL)
+    if mode not in (MODE_MANUAL, MODE_API):
+        mode = MODE_MANUAL
+    return {"mode": mode, "modes": [MODE_MANUAL, MODE_API]}
+
+
+@app.post("/api/settings")
+async def save_settings(payload: SettingsIn, db: Session = Depends(get_db)):
+    if payload.mode not in (MODE_MANUAL, MODE_API):
+        raise HTTPException(status_code=400, detail="mode 只能是 manual 或 api")
+    set_setting(db, "mode", payload.mode)
+    db.commit()
+    return {"msg": "设置已保存", "mode": payload.mode}
+
+
+@app.post("/api/content/check")
+async def content_check(payload: CheckIn):
+    """发布前体检：公众号兼容性、标题摘要、错别字、敏感词与图片清单。"""
+    return check_content(payload.title, payload.digest, payload.content)
+
+
+# ===================== 本地图片素材库（无 API 模式） =====================
+@app.post("/api/local-images/upload")
+async def upload_local_image(file: UploadFile = File(...), db: Session = Depends(get_db)):
+    data = await _read_upload_limited(file)
+    img = _save_local_image(db, data, file.filename or "")
+    return {"msg": "已保存到本地素材库", **_local_image_dict(img)}
+
+
+@app.get("/api/local-images")
+async def list_local_images(db: Session = Depends(get_db)):
+    rows = db.query(LocalImage).order_by(LocalImage.id.desc()).all()
+    return [_local_image_dict(x) for x in rows]
+
+
+@app.delete("/api/local-images/{image_id}")
+async def delete_local_image(image_id: int, db: Session = Depends(get_db)):
+    img = db.get(LocalImage, image_id)
+    if not img:
+        raise HTTPException(status_code=404, detail="图片不存在")
+    path = os.path.join(UPLOAD_DIR, img.stored_name)
+    db.delete(img)
+    db.commit()
+    try:
+        if os.path.exists(path):
+            os.remove(path)
+    except OSError:
+        pass
+    return {"msg": "图片已删除"}
+
+
+# ===================== 手动发布计划与提醒（无 API 模式） =====================
+@app.get("/api/manual-publish/list")
+async def list_manual_tasks(
+    status: int | None = Query(default=None),
+    article_id: int | None = Query(default=None),
+    db: Session = Depends(get_db),
+):
+    q = db.query(ManualPublishTask)
+    if status is not None:
+        q = q.filter(ManualPublishTask.status == status)
+    if article_id is not None:
+        q = q.filter(ManualPublishTask.article_id == article_id)
+    rows = q.order_by(ManualPublishTask.plan_time.asc()).all()
+    return [_manual_task_dict(t, db) for t in rows]
+
+
+@app.post("/api/manual-publish/create")
+async def create_manual_task(payload: ManualPublishIn, db: Session = Depends(get_db)):
+    plan_time = _parse_plan_time(payload.plan_time)
+    article = db.get(Article, payload.article_id) if payload.article_id else None
+    if payload.article_id and not article:
+        raise HTTPException(status_code=404, detail="图文不存在")
+    title = payload.title.strip() or (article.title if article else "") or "未命名图文"
+    checklist = []
+    if article:
+        checklist = check_content(article.title, article.digest, article.content).get("issues", [])
+    task = ManualPublishTask(
+        article_id=payload.article_id, title=title, plan_time=plan_time,
+        remind_before=max(0, min(payload.remind_before, 1440)), note=payload.note.strip(),
+        checklist_json=json.dumps(checklist, ensure_ascii=False), status=0,
+    )
+    db.add(task)
+    db.commit()
+    db.refresh(task)
+    return {"msg": "发布提醒已创建", "task": _manual_task_dict(task, db)}
+
+
+@app.put("/api/manual-publish/{task_id}")
+async def update_manual_task(task_id: int, payload: ManualPublishUpdateIn, db: Session = Depends(get_db)):
+    task = db.get(ManualPublishTask, task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail="发布计划不存在")
+    if payload.title is not None:
+        task.title = payload.title.strip() or task.title
+    if payload.plan_time:
+        task.plan_time = _parse_plan_time(payload.plan_time)
+    if payload.remind_before is not None:
+        task.remind_before = max(0, min(payload.remind_before, 1440))
+    if payload.note is not None:
+        task.note = payload.note.strip()
+    if payload.published_url is not None:
+        task.published_url = payload.published_url.strip()
+    if payload.status is not None:
+        if payload.status not in (0, 1, 2):
+            raise HTTPException(status_code=400, detail="status 只能是 0/1/2")
+        task.status = payload.status
+        if payload.status == 1 and not task.actual_time:
+            task.actual_time = datetime.now()
+    db.commit()
+    db.refresh(task)
+    return {"msg": "发布计划已更新", "task": _manual_task_dict(task, db)}
+
+
+@app.post("/api/manual-publish/{task_id}/complete")
+async def complete_manual_task(task_id: int, payload: ManualCompleteIn, db: Session = Depends(get_db)):
+    task = db.get(ManualPublishTask, task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail="发布计划不存在")
+    task.status = 1
+    task.actual_time = datetime.now()
+    task.published_url = payload.published_url.strip()
+    if payload.note.strip():
+        task.note = payload.note.strip()
+    db.commit()
+    db.refresh(task)
+    return {"msg": "已标记为手动发布完成", "task": _manual_task_dict(task, db)}
+
+
+@app.delete("/api/manual-publish/{task_id}")
+async def delete_manual_task(task_id: int, db: Session = Depends(get_db)):
+    task = db.get(ManualPublishTask, task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail="发布计划不存在")
+    db.delete(task)
+    db.commit()
+    return {"msg": "发布计划已删除"}
+
+
+@app.get("/api/manual-publish/upcoming")
+async def upcoming_manual_tasks(db: Session = Depends(get_db)):
+    """返回 24 小时内待提醒的手动发布计划，供前端轮询触发浏览器通知。"""
+    now = datetime.now()
+    rows = (db.query(ManualPublishTask)
+            .filter(ManualPublishTask.status == 0,
+                    ManualPublishTask.plan_time <= now + timedelta(hours=24))
+            .order_by(ManualPublishTask.plan_time.asc()).all())
+    return [_manual_task_dict(t, db) for t in rows]
+
+
+@app.get("/api/manual-publish/ics")
+async def export_manual_ics(db: Session = Depends(get_db)):
+    """导出待发布计划为 .ics 日历文件（含 VALARM 提前提醒）。"""
+    rows = (db.query(ManualPublishTask)
+            .filter(ManualPublishTask.status == 0)
+            .order_by(ManualPublishTask.plan_time.asc()).all())
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    lines = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//wxpublish//Manual Publish//CN",
+        "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    ]
+    for t in rows:
+        task = _manual_task_dict(t, db)
+        end = t.plan_time + timedelta(minutes=30)
+        remind = task["remind_before"] if task["remind_before"] is not None else 15
+        lines += [
+            "BEGIN:VEVENT",
+            f"UID:manual-{t.id}@wxpublish",
+            f"DTSTAMP:{stamp}",
+            f"DTSTART:{t.plan_time.strftime('%Y%m%dT%H%M%S')}",
+            f"DTEND:{end.strftime('%Y%m%dT%H%M%S')}",
+            f"SUMMARY:{_ics_escape('发布提醒：' + task['title'])}",
+            f"DESCRIPTION:{_ics_escape(task['note'] or '请复制排版并发布到公众号后台')}",
+        ]
+        if remind and remind > 0:
+            lines += [
+                "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:公众号发布提醒",
+                f"TRIGGER:-PT{int(remind)}M", "END:VALARM",
+            ]
+        lines.append("END:VEVENT")
+    lines.append("END:VCALENDAR")
+    content = "\r\n".join(lines)
+    return Response(
+        content=content,
+        media_type="text/calendar; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="wxpublish-reminders.ics"'},
+    )
 
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    host = os.environ.get("WX_HOST", "127.0.0.1")
+    port = int(os.environ.get("WX_PORT", "8000"))
+    uvicorn.run(app, host=host, port=port)

@@ -76,25 +76,51 @@ class AIAssistant:
         return data["choices"][0]["message"]["content"].strip()
 
 
-def _ai_config(db=None) -> Optional[AIAssistant]:
-    """从环境变量或数据库 wx_config 读取 AI 配置。"""
+def get_ai_config(db=None) -> dict:
+    """读取 AI 配置：环境变量优先，其次数据库 app_setting；密钥加密保存。"""
     base_url = os.environ.get("AI_BASE_URL", "")
     api_key = os.environ.get("AI_API_KEY", "")
-    model = os.environ.get("AI_MODEL", "gpt-4o-mini")
-    if not (base_url and api_key) and db is not None:
+    model = os.environ.get("AI_MODEL", "")
+    key_enc = ""
+    if db is not None:
         try:
-            from db import WxConfig
-            cfg = db.get(WxConfig, 1)
-            if cfg:
-                # 复用 config 表暂存 AI 配置（以 ai_ 前缀的扩展字段，若无则忽略）
-                base_url = base_url or getattr(cfg, "ai_base_url", "") or ""
-                api_key = api_key or getattr(cfg, "ai_api_key", "") or ""
-                model = os.environ.get("AI_MODEL", "gpt-4o-mini")
+            from db import get_setting
+            base_url = base_url or get_setting(db, "ai_base_url", "")
+            model = model or get_setting(db, "ai_model", "")
+            key_enc = get_setting(db, "ai_api_key_enc", "")
         except Exception:
             pass
-    if not (base_url and api_key):
+    if not api_key and key_enc:
+        try:
+            from wx_client import decrypt_secret
+            api_key = decrypt_secret(key_enc)
+        except Exception:
+            api_key = ""
+    return {
+        "base_url": base_url,
+        "api_key": api_key,
+        "model": model or "gpt-4o-mini",
+        "source": "env" if (os.environ.get("AI_API_KEY") or os.environ.get("AI_BASE_URL")) else ("database" if (base_url or key_enc) else "none"),
+    }
+
+
+def save_ai_config(db, base_url: str, api_key: str | None, model: str, clear_key: bool = False) -> None:
+    from db import set_setting
+    from wx_client import encrypt_secret
+    set_setting(db, "ai_base_url", (base_url or "").strip())
+    set_setting(db, "ai_model", (model or "").strip() or "gpt-4o-mini")
+    if clear_key:
+        set_setting(db, "ai_api_key_enc", "")
+    elif api_key and api_key.strip():
+        set_setting(db, "ai_api_key_enc", encrypt_secret(api_key.strip()))
+    db.commit()
+
+
+def _ai_config(db=None) -> Optional[AIAssistant]:
+    cfg = get_ai_config(db)
+    if not (cfg["base_url"] and cfg["api_key"]):
         return None
-    return AIAssistant(base_url, api_key, model)
+    return AIAssistant(cfg["base_url"], cfg["api_key"], cfg["model"])
 
 
 def generate_titles(topic: str, n: int = 5, db=None) -> list[str]:
@@ -129,6 +155,62 @@ def polish_content(content: str, db=None) -> str:
         {"role": "user", "content": plain},
     ])
     return resp or content
+
+
+def polish_structured(content: str, db=None) -> dict:
+    """尽量保留段落/标题/图片结构的润色：仅替换文本块内容，图片与标签结构不变。
+
+    返回 {"text": 纯文本润色结果, "html": 保留结构后的 HTML}；无 AI 或非 HTML 时 html 为 None。
+    """
+    import html as html_lib
+
+    plain_all = re.sub(r"<[^>]+>", "", content or "").strip()
+    assistant = _ai_config(db)
+    if assistant is None:
+        return {"text": content or "", "html": None}
+    if not re.search(r"<(p|h[2-6]|li)\b", content or "", flags=re.I):
+        return {"text": polish_content(content, db=db), "html": None}
+
+    blocks: list[dict] = []
+    block_re = re.compile(r"<(p|h[2-6]|li)([^>]*)>(.*?)</\1>", flags=re.S | re.I)
+
+    def _collect(m: re.Match) -> str:
+        inner = re.sub(r"<[^>]+>", "", m.group(3))
+        inner = html_lib.unescape(inner).strip()
+        if not inner:
+            return m.group(0)
+        token = f"@@BLOCK{len(blocks)}@@"
+        blocks.append({"tag": m.group(1), "attrs": m.group(2), "text": inner})
+        return f"<{m.group(1)}{m.group(2)}>{token}</{m.group(1)}>"
+
+    marked = block_re.sub(_collect, content or "")
+    if not blocks:
+        return {"text": polish_content(content, db=db), "html": None}
+    numbered = "\n".join(f"[{i + 1}] {b['text']}" for i, b in enumerate(blocks))
+    try:
+        resp = assistant.chat([
+            {"role": "system", "content": "你是公众号内容编辑。下面每段带有 [编号] 前缀，请逐段润色使其更通顺、口语化、有节奏，保留原意，不要合并段落，不要新增或删除段落。必须按相同编号逐行输出，格式为 [编号] 润色后的段落，不要解释。"},
+            {"role": "user", "content": numbered},
+        ], temperature=0.5, max_tokens=2000)
+    except Exception:
+        return {"text": content or "", "html": None}
+
+    parsed: dict[int, str] = {}
+    for line in resp.splitlines():
+        m = re.match(r"^\s*\[?(\d+)\]?[.、:：\s]\s*(.*\S)\s*$", line)
+        if m:
+            idx = int(m.group(1))
+            if 1 <= idx <= len(blocks):
+                parsed[idx] = m.group(2).strip()
+    if not parsed:
+        return {"text": resp.strip() or plain_all, "html": None}
+    result_html = marked
+    polished_texts: list[str] = []
+    for i, b in enumerate(blocks, start=1):
+        new_text = parsed.get(i, b["text"])
+        polished_texts.append(new_text)
+        result_html = result_html.replace(f"@@BLOCK{i - 1}@@", html_lib.escape(new_text))
+    return {"text": "\n".join(polished_texts), "html": result_html}
 
 
 def summarize(content: str, limit: int = 120, db=None) -> str:

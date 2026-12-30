@@ -7,8 +7,12 @@
 """
 from __future__ import annotations
 
+import ipaddress
+import os
 import re
+import socket
 from datetime import datetime
+from urllib.parse import urlparse
 
 import requests
 
@@ -69,8 +73,36 @@ def adapt(platform: str, html: str) -> str:
     return ADAPTERS[platform]["fn"](html)
 
 
+def _is_private_host(host: str) -> bool:
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except OSError:
+        return False
+    for info in infos:
+        addr = info[4][0]
+        try:
+            ip = ipaddress.ip_address(addr)
+        except ValueError:
+            continue
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+            return True
+    return False
+
+
+def validate_webhook_url(url: str) -> str:
+    """仅允许公网 http/https 地址，默认拦截内网/本机地址（SSRF 防护）。"""
+    parsed = urlparse((url or "").strip())
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ValueError("Webhook 地址必须是合法的 http/https 地址")
+    allow_private = os.environ.get("WX_ALLOW_PRIVATE_WEBHOOK", "").lower() in ("1", "true", "yes")
+    if not allow_private and _is_private_host(parsed.hostname):
+        raise ValueError("Webhook 地址不能指向本机或内网地址；如确需本地回调，可设置 WX_ALLOW_PRIVATE_WEBHOOK=1")
+    return parsed.geturl()
+
+
 def push_webhook(url: str, payload: dict, timeout: int = 15) -> dict:
     """把内容推送到自定义 Webhook（POST JSON）。"""
-    resp = requests.post(url, json=payload, timeout=timeout)
+    safe_url = validate_webhook_url(url)
+    resp = requests.post(safe_url, json=payload, timeout=timeout)
     resp.raise_for_status()
     return {"status": resp.status_code}

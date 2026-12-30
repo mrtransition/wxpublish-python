@@ -9,5 +9,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
+ENV WX_HOST=0.0.0.0 \
+    WX_UPLOAD_DIR=/app/data/uploads
 EXPOSE 8000
 CMD ["python", "main.py"]

@@ -24,7 +24,7 @@
         "key": {
           "type": "string",
           "pattern": "^[a-zA-Z0-9_-]{1,64}$",
-          "description": "唯一标识；不可与内置主题 simple/tech/literary/finance 重名",
+          "description": "唯一标识；不可与内置主题 simple/tech/literary/finance/business/minimal/fresh/warm/guofeng/academic/geek/news 重名",
           "examples": ["weekly_blue", "minimal_note"]
         },
         "name": {
@@ -43,13 +43,13 @@
         "accent": {
           "type": "string",
           "pattern": "^#[0-9a-fA-F]{3,8}$",
-          "description": "主题强调色（十六进制，用于界面标识）",
+          "description": "主题强调色（十六进制，用于界面标识与默认链接色）",
           "default": "#333333",
           "examples": ["#0958d9"]
         },
         "base": {
           "type": "string",
-          "enum": ["simple", "tech", "literary", "finance"],
+          "enum": ["simple", "tech", "literary", "finance", "business", "minimal", "fresh", "warm", "guofeng", "academic", "geek", "news"],
           "description": "继承的内置基础主题；styles 中留空的项自动沿用该主题",
           "default": "simple"
         },
@@ -63,13 +63,27 @@
               "description": "最外层 <section> 容器与整体基调：字号、行高、正文色、对齐、字间距"
             },
             "p": { "$ref": "#/$defs/cssDeclarations", "description": "段落：margin 间距、首行缩进" },
-            "h2": { "$ref": "#/$defs/cssDeclarations", "description": "标题（Markdown # / ##）：字号、颜色、边框或下划线" },
-            "h3": { "$ref": "#/$defs/cssDeclarations", "description": "小标题（Markdown ###）" },
+            "h1": { "$ref": "#/$defs/cssDeclarations", "description": "一级标题（Markdown #）：字号、颜色、边框、背景" },
+            "h2": { "$ref": "#/$defs/cssDeclarations", "description": "二级标题（Markdown ##）：字号、颜色、边框或下划线" },
+            "h3": { "$ref": "#/$defs/cssDeclarations", "description": "三级标题（Markdown ###）" },
+            "h4": { "$ref": "#/$defs/cssDeclarations", "description": "四级标题（Markdown ####，H5/H6 同样复用）" },
+            "strong": { "$ref": "#/$defs/cssDeclarations", "description": "加粗文字 strong/b：字重、颜色" },
+            "em": { "$ref": "#/$defs/cssDeclarations", "description": "斜体强调 em/i：斜体与颜色" },
+            "a": { "$ref": "#/$defs/cssDeclarations", "description": "超链接：颜色、下划线；留空时跟随 accent" },
             "quote": { "$ref": "#/$defs/cssDeclarations", "description": "引用块 blockquote：左边框、背景、内边距" },
+            "quote_p": { "$ref": "#/$defs/cssDeclarations", "description": "引用块内段落：间距、字号、行高、颜色" },
+            "ul": { "$ref": "#/$defs/cssDeclarations", "description": "无序列表：外边距、缩进、list-style" },
+            "ol": { "$ref": "#/$defs/cssDeclarations", "description": "有序列表：外边距、缩进、list-style" },
+            "li": { "$ref": "#/$defs/cssDeclarations", "description": "列表项：间距、行高" },
             "img": { "$ref": "#/$defs/cssDeclarations", "description": "图片：居中、最大宽度、圆角" },
+            "figcaption": { "$ref": "#/$defs/cssDeclarations", "description": "图片图注：字号、颜色、居中、间距" },
             "hr": { "$ref": "#/$defs/cssDeclarations", "description": "分割线" },
             "code": { "$ref": "#/$defs/cssDeclarations", "description": "行内代码" },
-            "pre": { "$ref": "#/$defs/cssDeclarations", "description": "代码块" },
+            "pre": { "$ref": "#/$defs/cssDeclarations", "description": "代码块容器" },
+            "pre_code": { "$ref": "#/$defs/cssDeclarations", "description": "代码块内 code：背景、颜色、字号、行高" },
+            "table": { "$ref": "#/$defs/cssDeclarations", "description": "表格容器：宽度、边框合并、间距、字号" },
+            "th": { "$ref": "#/$defs/cssDeclarations", "description": "表头单元格：边框、内边距、背景、颜色、对齐" },
+            "td": { "$ref": "#/$defs/cssDeclarations", "description": "表格单元格：边框、内边距、颜色" },
             "accent": {
               "type": "string",
               "description": "强调色（等同顶层 accent，二选一即可）",
@@ -89,9 +103,13 @@
       "base": "tech",
       "styles": {
         "body": "font-size:15px;line-height:1.8;color:#2c3e50;text-align:justify;letter-spacing:.3px;",
+        "h1": "font-size:21px;font-weight:bold;color:#0958d9;line-height:1.5;margin:1.7em 0 .8em;",
         "h2": "font-size:18px;font-weight:bold;color:#0958d9;line-height:1.5;margin:1.8em 0 .8em;padding-left:10px;border-left:4px solid #0958d9;",
+        "strong": "font-weight:bold;color:#0958d9;",
         "quote": "margin:1.2em 0;padding:10px 14px;border-left:4px solid #69b1ff;background:#f0f7ff;color:#4b5563;",
-        "img": "max-width:100%;display:block;margin:14px auto;"
+        "img": "max-width:100%;display:block;margin:14px auto;",
+        "th": "border:1px solid #d6e4ff;padding:6px 8px;background:#eef4ff;color:#0958d9;text-align:left;",
+        "td": "border:1px solid #d6e4ff;padding:6px 8px;"
       }
     },
     {
@@ -103,8 +121,10 @@
       "styles": {
         "body": "font-size:15px;line-height:2;color:#4a423c;text-align:justify;letter-spacing:1px;",
         "p": "margin:0 0 1.6em;",
+        "h1": "font-size:21px;font-weight:bold;color:#8c6d52;margin:1.8em 0 .9em;text-align:center;letter-spacing:2px;",
         "h2": "font-size:18px;font-weight:bold;color:#8c6d52;margin:2em 0 .9em;text-align:center;letter-spacing:2px;",
-        "quote": "margin:1.4em 0;padding:12px 18px;border-left:2px solid #c9a98c;background:#fbf7f2;color:#7a6a5c;font-style:italic;"
+        "quote": "margin:1.4em 0;padding:12px 18px;border-left:2px solid #c9a98c;background:#fbf7f2;color:#7a6a5c;font-style:italic;",
+        "figcaption": "font-size:12px;color:#9b8b7c;text-align:center;line-height:1.6;margin:-6px 0 1.5em;"
       }
     }
   ]
